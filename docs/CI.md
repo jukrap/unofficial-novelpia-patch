@@ -2,6 +2,8 @@
 
 PR에서는 변경 내용을 검사하고, main의 앱 릴리스에서만 배포합니다. 테스트와 배포는 별도 작업입니다. `PR policy`는 제목과 출발 브랜치만 확인하는 짧은 검사입니다.
 
+`PR policy`는 신뢰할 수 있는 대상 브랜치의 코드만 읽고 PR의 코드를 실행하지 않습니다. 토큰 권한은 `contents: read`이며 의존성 설치나 비밀 값 접근도 필요하지 않습니다. 공개 저장소의 기본 이벤트 제한에 대응하는 [Actions 정책](../.github/actions-policies/pr-metadata.json)은 `.github/workflows/policy.yml`에만 `pull_request_target`을 허용합니다. 다른 워크플로나 브랜치 보호를 함께 완화하지 않습니다. 정책 파일을 추가하는 것만으로 원격 설정이 바뀌지는 않으므로 관리자는 GitHub의 **Settings → Actions → Policies**에서 적용 상태를 확인하세요. [GitHub 이벤트 정책 안내](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)를 참고하세요.
+
 ## 언제 무엇을 실행하나요?
 
 | 변경·이벤트                                                        | 실행                                                 |
