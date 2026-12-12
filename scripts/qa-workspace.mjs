@@ -62,10 +62,21 @@ export async function removeWorkspace(directory, root = qaRoot) {
   await workspaceInfo(directory, root);
   // Do not follow unexpected junctions/symlinks while deleting browser data.
   async function inspect(current) {
-    for (const entry of await readdir(current, { withFileTypes: true })) {
+    const entries = await readdir(current, { withFileTypes: true }).catch((error) => {
+      if (error.code === 'ENOENT') return [];
+      throw error;
+    });
+    for (const entry of entries) {
       const file = path.join(current, entry.name);
-      assert(!(await lstat(file)).isSymbolicLink(), 'QA cleanup refuses symlinks');
-      if (entry.isDirectory()) await inspect(file);
+      // Chromium can finish removing a temporary file after directory listing.
+      // Missing children are already gone; all other errors still stop cleanup.
+      const stat = await lstat(file).catch((error) => {
+        if (error.code === 'ENOENT') return null;
+        throw error;
+      });
+      if (!stat) continue;
+      assert(!stat.isSymbolicLink(), 'QA cleanup refuses symlinks');
+      if (stat.isDirectory()) await inspect(file);
     }
   }
   await inspect(directory);

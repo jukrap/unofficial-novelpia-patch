@@ -145,6 +145,10 @@ test.beforeEach(async () => {
   page = await context.newPage();
   await page.goto(`${base}/viewer/1001`);
   await expect(page.locator('[data-unp-line]').first()).toBeAttached();
+  // Line markers precede native-mode adoption and its storage write. Wait for
+  // the displayed reader before tests overwrite settings through storage.
+  await expect(page.locator('#unp-navigation-host')).toBeVisible();
+  await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1');
   await expect(page.getByRole('alert', { includeHidden: true })).toHaveCount(0);
 });
 test.afterEach(async () => {
