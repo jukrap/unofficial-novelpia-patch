@@ -15,6 +15,208 @@ let context: BrowserContext;
 let profile: string;
 let extensionId: string;
 
+test('quick save creates a copy of built-ins and keeps edits after a failed write', async () => {
+  const page = await openOptions();
+  await updateSettings({ darkMode: true });
+  await page.setViewportSize({ width: 720, height: 450 }); // 1440×900 at 200% CSS layout size.
+  await section(page, '프리셋');
+  const builtin = page
+    .getByRole('region', { name: '기본 제공 프리셋' })
+    .getByRole('article', { name: '기본', exact: true });
+  const originalCard = await builtin.innerText();
+  await builtin.getByRole('button', { name: '기본 적용', exact: true }).click();
+  await section(page, '텍스트');
+  const size = page.getByRole('spinbutton', { name: '글자 크기', exact: true });
+  await size.fill('27');
+  await size.press('Enter');
+  await page.getByRole('button', { name: '새 프리셋으로 저장', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '새 프리셋으로 저장', exact: true });
+  await dialog.getByRole('textbox', { name: '프리셋 이름' }).fill('내 독서 화면');
+  await dialog.getByRole('button', { name: '저장', exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: '프리셋에 저장', exact: true })).toHaveCount(0);
+  await size.fill('29');
+  await size.press('Enter');
+  await expect
+    .poll(() =>
+      context.serviceWorkers()[0]!.evaluate(
+        async () =>
+          (
+            (await chrome.storage.sync.get('unp.reader.v1'))['unp.reader.v1'] as {
+              data: { fontSize: number };
+            }
+          ).data.fontSize
+      )
+    )
+    .toBe(29);
+  const before = await context.serviceWorkers()[0]!.evaluate(() => chrome.storage.sync.get(null));
+  await page.evaluate(() => {
+    const original = chrome.storage.sync.set.bind(chrome.storage.sync);
+    (window as unknown as { restorePresetWrite: () => void }).restorePresetWrite = () => {
+      chrome.storage.sync.set = original;
+    };
+    chrome.storage.sync.set = async () => {
+      throw new Error('검사: 저장 공간이 부족합니다.');
+    };
+  });
+  const save = page.getByRole('button', { name: '프리셋에 저장', exact: true });
+  await save.click();
+  await expect(page.locator('.preset-save-error')).toContainText('저장 공간이 부족합니다');
+  await expect(save).toBeEnabled();
+  expect(await context.serviceWorkers()[0]!.evaluate(() => chrome.storage.sync.get(null))).toEqual(
+    before
+  );
+  await page.screenshot({
+    path: test.info().outputPath('quick-save-failure-dark-200-percent.png'),
+  });
+  await page.evaluate(() =>
+    (window as unknown as { restorePresetWrite: () => void }).restorePresetWrite()
+  );
+  await save.click();
+  await expect(save).toHaveCount(0);
+  await section(page, '프리셋');
+  await expect(
+    page
+      .getByRole('region', { name: '내 프리셋', exact: true })
+      .getByRole('article', { name: '내 독서 화면', exact: true })
+  ).toContainText('29px');
+  await expect(builtin).toHaveText(originalCard, { useInnerText: true });
+});
+
+for (const surface of ['options', 'themebox']) {
+  for (const width of [1440, 390]) {
+    test(`${surface} preset sorting and quick save preserve installed data at ${width}px`, async () => {
+      await context.pages()[0]?.setViewportSize({ width, height: 900 });
+      const options = await openOptions();
+      await options.setViewportSize({ width, height: 900 });
+      const worker = context.serviceWorkers()[0]!;
+      const before = await worker.evaluate(async () => {
+        const raw = await chrome.storage.sync.get('unp.reader.v1');
+        const settings = (raw['unp.reader.v1'] as { data: Record<string, unknown> }).data;
+        const values = [
+          { id: 'user-old', name: '다락', createdAt: 10 },
+          { id: 'user-middle', name: '나무', createdAt: 20 },
+          { id: 'user-new', name: '가을', createdAt: 30 },
+          ...Array.from({ length: 4 }, (_, index) => ({
+            id: `extra-${index}`,
+            name: `기타 ${index + 1}`,
+            createdAt: index + 5,
+          })),
+        ].map((preset) => ({ ...preset, description: '보존할 설명', isDefault: false, settings }));
+        await chrome.storage.sync.set({
+          'unp.presetIndex.v1': {
+            schemaVersion: 1,
+            ids: values.map((p) => p.id),
+            selectedId: 'user-old',
+          },
+          ...Object.fromEntries(values.map((p) => [`unp.preset.v1.${p.id}`, p])),
+        });
+        await chrome.storage.local.set({
+          'unp.bookmark.v1.9999': {
+            episodeId: '9999',
+            blockKey: '27',
+            textOffset: 0,
+            edge: 'text',
+          },
+        });
+        return { other: values[2], original: values[0] };
+      });
+      const page = surface === 'options' ? options : await openViewer();
+      await page.setViewportSize({ width, height: 900 });
+      if (surface === 'themebox') await page.locator('#btn_theme').click();
+      const navigate = async (label: string) => {
+        if (surface === 'options') await section(page, label);
+        else
+          await page.getByRole('button', { name: `${label} 설정으로 이동`, exact: true }).click();
+      };
+      await navigate('프리셋');
+      const gallery = page.getByRole('region', { name: '내 프리셋', exact: true });
+      const names = () =>
+        gallery
+          .getByRole('article')
+          .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
+      const search = page.getByRole('searchbox', { name: '내 프리셋 검색' });
+      const sort = page.getByRole('combobox', { name: '내 프리셋 정렬' });
+      const searchBox = (await search.boundingBox())!,
+        sortBox = (await sort.boundingBox())!;
+      if (width === 1440) {
+        expect(Math.abs(searchBox.y - sortBox.y)).toBeLessThanOrEqual(2);
+        expect(searchBox.x + searchBox.width).toBeLessThan(sortBox.x);
+      } else {
+        expect(searchBox.y + searchBox.height).toBeLessThanOrEqual(sortBox.y);
+        expect(sortBox.x + sortBox.width).toBeLessThanOrEqual(width);
+      }
+      await page.screenshot({
+        path: test.info().outputPath(`preset-toolbar-${surface}-${width}.png`),
+      });
+      await expect
+        .poll(names)
+        .toEqual(['가을', '나무', '다락', '기타 4', '기타 3', '기타 2', '기타 1']);
+      await search.fill('다락');
+      await expect.poll(names).toEqual(['다락']);
+      await search.clear();
+      await page.getByRole('combobox', { name: '내 프리셋 정렬' }).click();
+      await page.getByRole('option', { name: '오래된순', exact: true }).click();
+      await expect
+        .poll(names)
+        .toEqual(['기타 1', '기타 2', '기타 3', '기타 4', '다락', '나무', '가을']);
+      await page.getByRole('combobox', { name: '내 프리셋 정렬' }).click();
+      await page.getByRole('option', { name: '이름순', exact: true }).click();
+      await expect
+        .poll(names)
+        .toEqual(['가을', '기타 1', '기타 2', '기타 3', '기타 4', '나무', '다락']);
+      await navigate('텍스트');
+      const save = page.getByRole('button', { name: '프리셋에 저장', exact: true });
+      await expect(save).toHaveCount(0);
+      const size = page.getByRole('spinbutton', { name: '글자 크기', exact: true });
+      await size.fill('26');
+      await size.press('Enter');
+      await expect(save).toBeVisible();
+      await expect(page.locator('.preset-save-target')).toHaveText('다락');
+      const saveRect = await save.boundingBox();
+      expect(saveRect!.x).toBeGreaterThanOrEqual(0);
+      expect(saveRect!.x + saveRect!.width).toBeLessThanOrEqual(width);
+      expect(saveRect!.y + saveRect!.height).toBeLessThanOrEqual(900);
+      await page.screenshot({ path: test.info().outputPath(`quick-save-${surface}-${width}.png`) });
+      await save.click();
+      await expect(save).toHaveCount(0);
+      const after = await worker.evaluate(async () => ({
+        sync: await chrome.storage.sync.get(null),
+        local: await chrome.storage.local.get('unp.bookmark.v1.9999'),
+      }));
+      expect(after.sync['unp.preset.v1.user-old']).toMatchObject({
+        ...before.original,
+        settings: expect.objectContaining({ fontSize: 26 }),
+      });
+      expect(after.sync['unp.preset.v1.user-new']).toEqual(before.other);
+      expect(after.local['unp.bookmark.v1.9999']).toMatchObject({ blockKey: '27' });
+      await navigate('프리셋');
+      await expect(page.getByRole('combobox', { name: '내 프리셋 정렬' })).toContainText('이름순');
+      await expect(gallery.getByRole('article', { name: '다락', exact: true })).toContainText(
+        '현재 사용 중'
+      );
+      await navigate('텍스트');
+      await size.fill('28');
+      await size.press('Enter');
+      await expect(save).toBeVisible();
+      await worker.evaluate(async () => {
+        const key = 'unp.preset.v1.user-old';
+        const raw = await chrome.storage.sync.get(key);
+        await chrome.storage.sync.set({
+          [key]: { ...(raw[key] as object), description: '다른 탭의 수정' },
+        });
+      });
+      await expect(save).toBeDisabled();
+      await expect(page.getByRole('alert')).toContainText('다른 화면에서 프리셋이 바뀌었습니다');
+      expect(await size.inputValue()).toBe('28');
+      await navigate('정보');
+      await navigate('텍스트');
+      await expect(save).toBeDisabled();
+      await expect(page.getByRole('alert')).toContainText('다른 화면에서 프리셋이 바뀌었습니다');
+    });
+  }
+}
+
 test.beforeAll(async () => {
   server = http.createServer((request, response) => {
     response.setHeader('Content-Type', 'text/html; charset=utf-8');

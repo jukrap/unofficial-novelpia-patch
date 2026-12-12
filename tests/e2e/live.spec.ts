@@ -5,6 +5,100 @@ import path from 'node:path';
 import { defaults } from '../../src/shared/model/preferences';
 let context: BrowserContext;
 let profile: string;
+
+test('live tall illustrations fit a short page and allow forward and backward turns', async () => {
+  test.setTimeout(90000);
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 1463, height: 598 });
+  const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
+  await worker.evaluate(
+    async (settings) =>
+      chrome.storage.sync.set({
+        'unp.reader.v1': { schemaVersion: 1, data: settings },
+      }),
+    {
+      ...defaults,
+      readingMode: 'page',
+      spreadMode: 'single',
+      maxWidth: 570,
+      horizontalPadding: 60,
+      verticalPadding: 90,
+      readerHeightPercent: 100,
+      fontSize: 18,
+      lineHeight: 150,
+      fontFamily: 'system-ui',
+      pageEffect: 'slide',
+    }
+  );
+  await page.addInitScript(() => localStorage.setItem('viewer_paging', '1'));
+  const errors: string[] = [];
+  page.on('pageerror', (error) => {
+    if (error.stack?.includes('chrome-extension://')) errors.push(error.message);
+  });
+  try {
+    await page.goto('https://novelpia.com/viewer/6386614', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('[data-unp-reader="page"]')).toBeAttached({ timeout: 30000 });
+    await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1', {
+      timeout: 30000,
+    });
+    await page.addLocatorHandler(page.locator('.banner-modal-background.show'), async () => {
+      await page
+        .locator('.banner-modal-close:not(.banner-modal-close-disabled)')
+        .click({ timeout: 15000 });
+    });
+    const body = page.locator('[data-unp-reader="page"]');
+    const image = body.locator('[data-unp-line] img').first();
+    await expect
+      .poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalHeight))
+      .toBeGreaterThan(800);
+    for (const mode of ['single', 'auto']) {
+      await worker.evaluate(async (mode) => {
+        const raw = await chrome.storage.sync.get('unp.reader.v1');
+        (raw['unp.reader.v1'] as { data: Record<string, unknown> }).data.spreadMode = mode;
+        await chrome.storage.sync.set(raw);
+      }, mode);
+      await expect(body).toHaveCSS('column-count', mode === 'single' ? '1' : '2');
+      expect(await image.evaluate((img) => img.getBoundingClientRect().height)).toBeLessThanOrEqual(
+        291
+      );
+      const target = await image.evaluate((img) => {
+        const root = img.closest('[data-unp-reader]')!,
+          css = getComputedStyle(root);
+        return Math.floor(
+          Math.round(
+            (img.getBoundingClientRect().left - root.getBoundingClientRect().left) /
+              (parseFloat(css.columnWidth) + parseFloat(css.columnGap))
+          ) / Number(css.columnCount)
+        );
+      });
+      const slider = page.getByRole('slider', { name: '본문 페이지' });
+      await slider.fill(String(Math.max(0, target - 1)));
+      await slider.evaluate((el) => el.blur());
+      await page.keyboard.press('ArrowRight');
+      await expect(slider).toHaveValue(String(target));
+      await page.keyboard.press('ArrowRight');
+      await expect(slider).toHaveValue(String(target + 1));
+      await page.keyboard.press('ArrowLeft');
+      await expect(slider).toHaveValue(String(target));
+      await expect
+        .poll(() =>
+          image.evaluate((img) => {
+            const rect = img.getBoundingClientRect(),
+              view = document.getElementById('novel_drawing_page_c')!.getBoundingClientRect();
+            return (
+              rect.left >= view.left - 1 &&
+              rect.right <= view.right + 1 &&
+              rect.bottom <= view.bottom + 1
+            );
+          })
+        )
+        .toBe(true);
+    }
+    expect(errors).toEqual([]);
+  } finally {
+    await page.close();
+  }
+});
 test.beforeAll(async () => {
   profile = await mkdtemp(path.join(tmpdir(), 'unp-live-'));
   const extension = path.resolve('.output/chrome-mv3');

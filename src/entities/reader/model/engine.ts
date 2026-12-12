@@ -41,7 +41,7 @@ ${readingLine} { display:block !important; font-family:var(--unp-font) !importan
 ${readingLine}[data-unp-empty]{height:1px !important;margin-bottom:var(--unp-paragraph) !important;min-height:0 !important;line-height:0 !important}
 [data-unp-paragraph]{padding-bottom:var(--unp-paragraph-gap) !important}
 [data-unp-line] img{max-width:100%;object-fit:contain}
-[data-unp-reader="page"] [data-unp-line] img{max-height:var(--unp-page-height)}
+[data-unp-reader="page"] [data-unp-line] img{max-width:100% !important;max-height:var(--unp-page-height) !important;width:auto !important;height:auto !important;vertical-align:top}
 ${emphasisSelector}{font-weight:var(--unp-author-weight) !important}
 [data-unp-bold="shadow"] ${emphasisSelector}{text-shadow:var(--unp-bold-shadow)}
 [data-unp-bold="highlight"] ${emphasisSelector}{background:var(--unp-bold-highlight);border-radius:3px;box-decoration-break:clone}
