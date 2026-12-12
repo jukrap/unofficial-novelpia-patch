@@ -146,6 +146,17 @@ jobs:
           path: .output/qa/results/
           if-no-files-found: ignore
           retention-days: 3
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: synthetic-ui-review
+          path: |
+            .output/qa/results/**/preset-sort-*.png
+            .output/qa/results/**/preset-delete-*.png
+            .output/qa/results/**/quick-save-*.png
+            .output/qa/results/**/themebox-weight-advice.png
+          if-no-files-found: ignore
+          retention-days: 3
 
   mv3:
     name: MV3 (Windows)

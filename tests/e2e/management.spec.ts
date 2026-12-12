@@ -34,7 +34,7 @@ test('quick save creates a copy of built-ins and keeps edits after a failed writ
   await dialog.getByRole('textbox', { name: '프리셋 이름' }).fill('내 독서 화면');
   await dialog.getByRole('button', { name: '저장', exact: true }).click();
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('button', { name: '프리셋에 저장', exact: true })).toHaveCount(0);
+  await expect(page.locator('.preset-save-action')).toHaveCount(0);
   await size.fill('29');
   await size.press('Enter');
   await expect
@@ -73,7 +73,7 @@ test('quick save creates a copy of built-ins and keeps edits after a failed writ
     (window as unknown as { restorePresetWrite: () => void }).restorePresetWrite()
   );
   await save.click();
-  await expect(save).toHaveCount(0);
+  await expect(page.locator('.preset-save-action')).toHaveCount(0);
   await section(page, '프리셋');
   await expect(
     page
@@ -167,7 +167,7 @@ for (const surface of ['options', 'themebox']) {
         .toEqual(['가을', '기타 1', '기타 2', '기타 3', '기타 4', '나무', '다락']);
       await navigate('텍스트');
       const save = page.getByRole('button', { name: '프리셋에 저장', exact: true });
-      await expect(save).toHaveCount(0);
+      await expect(page.locator('.preset-save-action')).toHaveCount(0);
       const size = page.getByRole('spinbutton', { name: '글자 크기', exact: true });
       await size.fill('26');
       await size.press('Enter');
@@ -179,7 +179,9 @@ for (const surface of ['options', 'themebox']) {
       expect(saveRect!.y + saveRect!.height).toBeLessThanOrEqual(900);
       await page.screenshot({ path: test.info().outputPath(`quick-save-${surface}-${width}.png`) });
       await save.click();
-      await expect(save).toHaveCount(0);
+      // The button is renamed while writing; only the action disappearing means
+      // the live settings now match the persisted preset.
+      await expect(page.locator('.preset-save-action')).toHaveCount(0);
       const after = await worker.evaluate(async () => ({
         sync: await chrome.storage.sync.get(null),
         local: await chrome.storage.local.get('unp.bookmark.v1.9999'),
