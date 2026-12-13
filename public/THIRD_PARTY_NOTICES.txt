@@ -171,7 +171,7 @@ in this extension archive. Attribution and publisher terms for the added reading
 fonts, including Gyeongju City's Shilla Culture typeface, are listed in
 licenses/Reading-Font-Sources.txt.
 
-zustand 5.0.16
+zustand 5.1.0
 ================================================
 
 MIT License
@@ -197,7 +197,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-react-router 8.5.1
+react-router 8.5.2
 ================================================
 
 MIT License
@@ -225,7 +225,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-motion 14.7.1 / motion-dom 14.7.1 / motion-utils 14.7.0
+motion 14.14.0 / motion-dom 14.14.0 / motion-utils 14.7.0
 ================================================
 
 The MIT License (MIT)
@@ -251,7 +251,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-framer-motion 14.7.1
+framer-motion 14.14.0
 ================================================
 
 The MIT License (MIT)

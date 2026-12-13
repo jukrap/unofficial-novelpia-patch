@@ -48,28 +48,32 @@ function OptionsContent({ store, stats, loadPresets }: OptionsContext) {
   const content = useRef<HTMLDivElement>(null);
   useScreenMotion(content, section);
   const [editorActions, setEditorActions] = useState<HTMLDivElement | null>(null);
+  const [saveActions, setSaveActions] = useState<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const column = content.current;
-    if (!column || !editorActions) return;
+    if (!column || !editorActions || !saveActions) return;
     const measure = () => {
       const bounds = column.getBoundingClientRect();
       editorActions.style.left = `${bounds.left}px`;
       editorActions.style.width = `${bounds.width}px`;
+      saveActions.style.left = `${bounds.left}px`;
+      saveActions.style.width = `${bounds.width}px`;
       column.style.setProperty(
         '--editor-actions-height',
-        `${editorActions.getBoundingClientRect().height}px`
+        `${Math.max(editorActions.getBoundingClientRect().height, saveActions.getBoundingClientRect().height)}px`
       );
     };
     const observer = new ResizeObserver(measure);
     observer.observe(column);
     observer.observe(editorActions);
+    observer.observe(saveActions);
     window.addEventListener('resize', measure);
     measure();
     return () => {
       observer.disconnect();
       window.removeEventListener('resize', measure);
     };
-  }, [editorActions]);
+  }, [editorActions, saveActions]);
   const { notify, toast } = useToast();
   useLayoutEffect(() => {
     if (parsedSection === null) {
@@ -97,6 +101,8 @@ function OptionsContent({ store, stats, loadPresets }: OptionsContext) {
     loadPresets,
     onNotify: notify,
     actionTarget: editorActions,
+    saveTarget: saveActions,
+    active: isCommon(section),
     section: commonSection,
   };
   return (
@@ -169,6 +175,11 @@ function OptionsContent({ store, stats, loadPresets }: OptionsContext) {
             className="management-editor-actions"
             hidden={section !== 'presets'}
             ref={setEditorActions}
+          />
+          <div
+            className="management-save-actions"
+            ref={setSaveActions}
+            hidden={!isCommon(section) || !['text', 'layout', 'appearance'].includes(section)}
           />
         </div>
       </div>

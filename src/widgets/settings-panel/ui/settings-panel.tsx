@@ -14,6 +14,7 @@ import { Section, Row, Toggle, NumberControl, SettingGroup } from './fields/cont
 import { Icon } from '@/shared/ui/icon';
 import { IconAction } from '@/shared/ui/icon-action';
 import { PresetManager } from './presets/preset-manager';
+import { PresetSaveAction } from './presets/preset-save-action';
 import { InfoPanel } from './info-panel';
 import { VisualSettingsFields } from './fields/visual-fields';
 import { useToast } from '@/shared/ui/toast';
@@ -340,6 +341,9 @@ export function SettingsPanel({
             />
           ) : null}
         </div>
+        {!embedded && presets && ['text', 'layout', 'appearance'].includes(activeSection) ? (
+          <PresetSaveAction store={store} presets={presets} onNotify={notify} />
+        ) : null}
         {onClose ? (
           <MotionButton className="return-button" aria-label="테마박스 닫기" onClick={close}>
             닫기

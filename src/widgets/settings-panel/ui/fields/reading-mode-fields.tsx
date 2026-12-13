@@ -14,7 +14,18 @@ export function ReadingModeFields({
 }) {
   return (
     <SettingGroup title="읽기 방식">
-      <Row label="읽기 방식">
+      <Row
+        label="읽기 방식"
+        description={
+          context === 'preset'
+            ? '저장한 읽기 방식과 페이지 옵션은 프리셋을 적용할 때 함께 바뀝니다.'
+            : settings.readingMode === null
+              ? '아직 선택하지 않았다면 처음 연 회차의 기존 읽기 방식을 가져옵니다.'
+              : context === 'viewer'
+                ? '읽기 방식을 바꾸면 위치를 저장한 뒤 현재 회차를 새로고침합니다.'
+                : '읽기 방식 변경은 열린 확장 뷰어에도 적용되며, 해당 회차가 새로고침됩니다.'
+        }
+      >
         <div className="segments">
           {(
             [
@@ -34,15 +45,6 @@ export function ReadingModeFields({
           ))}
         </div>
       </Row>
-      <p className="section-description">
-        {context === 'preset'
-          ? '저장한 읽기 방식과 페이지 옵션은 프리셋을 적용할 때 함께 바뀝니다.'
-          : settings.readingMode === null
-            ? '아직 선택하지 않았다면 처음 연 회차의 기존 읽기 방식을 가져옵니다.'
-            : context === 'viewer'
-              ? '읽기 방식을 바꾸면 위치를 저장한 뒤 현재 회차를 새로고침합니다.'
-              : '읽기 방식 변경은 열린 확장 뷰어에도 적용되며, 해당 회차가 새로고침됩니다.'}
-      </p>
       {settings.readingMode !== 'scroll' ? (
         <>
           <Row label="페이지 구성">

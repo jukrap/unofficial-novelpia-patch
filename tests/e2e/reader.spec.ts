@@ -12,10 +12,120 @@ let context: BrowserContext;
 let profile: string;
 let page: Page;
 let extensionId: string;
+
+for (const spreadMode of ['single', 'auto']) {
+  test(`tall inline-sized illustrations fit and allow adjacent turns in ${spreadMode} mode`, async () => {
+    await page.goto('about:blank');
+    await page.addInitScript(() => localStorage.setItem('viewer_paging', '1'));
+    await updateReader({
+      readingMode: 'page',
+      spreadMode,
+      maxWidth: 570,
+      horizontalPadding: 60,
+      verticalPadding: 90,
+      readerHeightPercent: 70,
+      fontSize: 18,
+      lineHeight: 150,
+      pageEffect: 'slide',
+    });
+    await page.goto(`${base}/viewer/1001?tall-illustration`);
+    const body = page.locator('[data-unp-reader="page"]');
+    await expect(body).toBeAttached();
+    await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1');
+    const image = body.getByRole('img', { name: '테스트 삽화' });
+    await expect
+      .poll(() =>
+        image.evaluate((img) => {
+          const root = img.closest('[data-unp-reader]')!;
+          return img.getBoundingClientRect().height <= root.getBoundingClientRect().height + 1;
+        })
+      )
+      .toBe(true);
+    const target = await image.evaluate((img) => {
+      const root = img.closest('[data-unp-reader]')!;
+      const style = getComputedStyle(root);
+      const stride = parseFloat(style.columnWidth) + parseFloat(style.columnGap);
+      const column = Math.round(
+        (img.getBoundingClientRect().left - root.getBoundingClientRect().left) / stride
+      );
+      return Math.floor(column / Number(style.columnCount));
+    });
+    const slider = page.getByRole('slider', { name: '본문 페이지' });
+    await slider.fill(String(target - 1));
+    await slider.evaluate((el) => el.blur());
+    await expect(slider).toHaveValue(String(target - 1));
+    await page.locator('#novel_drawing_right').click();
+    await expect(slider).toHaveValue(String(target));
+    await expect
+      .poll(() =>
+        image.evaluate((img) => {
+          const rect = img.getBoundingClientRect(),
+            view = document.getElementById('novel_drawing_page_c')!.getBoundingClientRect();
+          return (
+            rect.left >= view.left - 1 &&
+            rect.right <= view.right + 1 &&
+            rect.top >= view.top &&
+            rect.bottom <= view.bottom + 1
+          );
+        })
+      )
+      .toBe(true);
+    const ratio = await image.evaluate(
+      (img) => img.getBoundingClientRect().width / img.getBoundingClientRect().height
+    );
+    expect(ratio).toBeCloseTo(704 / 1000, 2);
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveValue(String(target + 1));
+    await expect
+      .poll(() =>
+        image.evaluate(
+          (img) =>
+            img.getBoundingClientRect().right <
+            document.getElementById('novel_drawing_page_c')!.getBoundingClientRect().left + 1
+        )
+      )
+      .toBe(true);
+    await page.keyboard.press('ArrowLeft');
+    await expect(slider).toHaveValue(String(target));
+    await page.keyboard.press('ArrowLeft');
+    await expect(slider).toHaveValue(String(target - 1));
+    await page.getByRole('button', { name: '다음 쪽', exact: true }).click();
+    await expect(slider).toHaveValue(String(target));
+    await expect
+      .poll(async () => {
+        const anchor = await storedAnchor('position');
+        return anchor && anchorVisible(anchor);
+      })
+      .toBe(true);
+    if (spreadMode === 'single') expect((await storedAnchor('position'))?.blockKey).toBe('20');
+    await page.reload();
+    await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1');
+    await expect(slider).toHaveValue(String(target));
+    await page.screenshot({ path: test.info().outputPath(`tall-image-${spreadMode}.png`) });
+    await updateReader({ enabled: false });
+    await page.reload();
+    const nativeImage = page.getByRole('img', { name: '테스트 삽화' });
+    await expect(nativeImage).toHaveAttribute(
+      'style',
+      'max-width:100%;max-height:100%;width:704px;height:1000px'
+    );
+    await expect(page.locator('[data-unp-reader]')).toHaveCount(0);
+  });
+}
 test.beforeAll(async () => {
-  server = http.createServer((_req, res) => {
+  server = http.createServer((req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.end(viewerHtml());
+    const html = viewerHtml();
+    res.end(
+      req.url?.includes('tall-illustration')
+        ? html
+            .replace(
+              '<img alt="테스트 삽화" width="500" height="250"',
+              '&nbsp;&nbsp;&nbsp;\u200b<img alt="테스트 삽화" style="max-width:100%;max-height:100%;width:704px;height:1000px"'
+            )
+            .replace('width=%27500%27 height=%27250%27', 'width=%27704%27 height=%271000%27')
+        : html
+    );
   });
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   base = `http://127.0.0.1:${(server.address() as { port: number }).port}`;
@@ -35,6 +145,10 @@ test.beforeEach(async () => {
   page = await context.newPage();
   await page.goto(`${base}/viewer/1001`);
   await expect(page.locator('[data-unp-line]').first()).toBeAttached();
+  // Line markers precede native-mode adoption and its storage write. Wait for
+  // the displayed reader before tests overwrite settings through storage.
+  await expect(page.locator('#unp-navigation-host')).toBeVisible();
+  await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1');
   await expect(page.getByRole('alert', { includeHidden: true })).toHaveCount(0);
 });
 test.afterEach(async () => {
@@ -305,6 +419,9 @@ test('themed episode hints and next button keep native actions and restore nativ
   await expect(hint).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(hint).toHaveCSS('color', 'rgb(41, 38, 48)');
   await expect(hint).toHaveCSS('opacity', '0.5');
+  // Use the reader's endpoint instead of auto-scrolling an off-screen service
+  // button underneath the native fixed footer.
+  await clickProgressEnd();
   await page.locator('#next_epi_btn_bottom').click();
   await expect(page.locator('body')).toHaveAttribute('data-episode-next', 'yes');
   expect(await page.locator('#test-banner').getAttribute('style')).toBe(adStyle);

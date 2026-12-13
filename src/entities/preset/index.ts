@@ -1,4 +1,5 @@
 export { PresetStore, type PresetSnapshot, type PresetSaveOptions } from './model/store';
+export { sortPresets, type PresetSortOrder } from './model/sort';
 export { builtInPresets, legacyBuiltInPresets, findPreset } from './config/catalog';
 export {
   createPresetDraft,

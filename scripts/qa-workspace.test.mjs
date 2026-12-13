@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, rm, symlink, readFile, writeFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import fsPromises from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import {
   createWorkspace,
@@ -61,6 +63,36 @@ test('QA cleanup refuses a junction to files outside the marked run', async () =
     await rm(link);
     await removeWorkspace(run, root);
   } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+test('QA cleanup tolerates a listed temporary file disappearing, but preserves other errors', async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), 'qa-contract-'));
+  const originalLstat = fsPromises.lstat;
+  try {
+    const run = await createWorkspace('profiles', root);
+    const transient = path.join(run, 'chromium.tmp');
+    await writeFile(transient, 'temporary');
+    const stat = t.mock.method(fsPromises, 'lstat', async (file) => {
+      if (file === transient) await rm(file);
+      return originalLstat(file);
+    });
+    syncBuiltinESMExports();
+    await removeWorkspace(run, root);
+    assert(stat.mock.calls.some((call) => call.arguments[0] === transient));
+    const blocked = await createWorkspace('profiles', root);
+    await writeFile(path.join(blocked, 'locked.tmp'), 'keep');
+    stat.mock.mockImplementation(async (file) => {
+      if (path.basename(file) === 'locked.tmp')
+        throw Object.assign(new Error('Access denied'), { code: 'EACCES' });
+      return originalLstat(file);
+    });
+    await assert.rejects(removeWorkspace(blocked, root), { code: 'EACCES' });
+    assert.equal(await readFile(path.join(blocked, 'locked.tmp'), 'utf8'), 'keep');
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
     await rm(root, { recursive: true, force: true });
   }
 });

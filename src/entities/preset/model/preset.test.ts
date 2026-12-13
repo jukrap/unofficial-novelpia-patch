@@ -13,6 +13,83 @@ import {
 import { defaults } from '@/shared/model/preferences';
 import { memoryStorage } from '../../../../tests/helpers/storage';
 describe('preset storage and backups', () => {
+  it('creates and selects a quick-save copy in one write without partial data on failure', async () => {
+    const db = memoryStorage();
+    const store = new PresetStore(db.port);
+    await store.initialize();
+    const before = structuredClone(db.syncData);
+    db.fail();
+    await expect(
+      store.save('새 복사본', '', defaults, undefined, { select: true })
+    ).rejects.toThrow('QUOTA');
+    expect(db.syncData).toEqual(before);
+    db.fail(false);
+    const saved = await store.save('새 복사본', '', defaults, undefined, { select: true });
+    expect(store.getSnapshot()).toMatchObject({ selectedId: saved.id, selectedBaseline: saved });
+    expect(db.syncData['unp.presetIndex.v1']).toMatchObject({
+      ids: [saved.id],
+      selectedId: saved.id,
+    });
+    store.dispose();
+  });
+  it('retains the applied revision after remote changes until explicit reapplication', async () => {
+    const db = memoryStorage();
+    const first = new PresetStore(db.port),
+      second = new PresetStore(db.port);
+    await first.initialize();
+    const source = await first.save('내 프리셋', '', defaults);
+    await first.select(source.id);
+    await second.initialize();
+    const edited = await second.save(
+      '내 프리셋',
+      '다른 창 수정',
+      { ...defaults, fontSize: 24 },
+      source.id
+    );
+    await Promise.resolve();
+    expect(first.getSnapshot().selectedBaseline).toEqual(source);
+    await expect(
+      first.saveCurrent(first.getSnapshot().selectedBaseline!, defaults)
+    ).rejects.toBeInstanceOf(PresetConflictError);
+    await first.select(source.id);
+    expect(first.getSnapshot().selectedBaseline).toEqual(edited);
+    const localEdit = await first.save(
+      '내 프리셋',
+      '이 화면의 수정',
+      { ...defaults, fontSize: 28 },
+      source.id
+    );
+    expect(first.getSnapshot().selectedBaseline).toEqual(localEdit);
+    first.dispose();
+    second.dispose();
+  });
+  it('quick save preserves identity and unrelated records, rejects conflicts and failed writes', async () => {
+    const db = memoryStorage();
+    const store = new PresetStore(db.port);
+    await store.initialize();
+    const source = await store.save('내 글꼴', '내 설명', { ...defaults, fontSize: 21 });
+    const other = await store.save('다른 프리셋', '', defaults);
+    await store.select(source.id);
+    db.localData['unp.bookmark.v1.1001'] = { blockKey: '12' };
+    const untouched = structuredClone(db.syncData[`unp.preset.v1.${other.id}`]);
+    const saved = await store.saveCurrent(source, { ...defaults, fontSize: 25, maxWidth: 750 });
+    expect(saved).toMatchObject({
+      id: source.id,
+      name: source.name,
+      description: source.description,
+      createdAt: source.createdAt,
+      settings: { fontSize: 25, maxWidth: 750 },
+    });
+    expect(db.syncData[`unp.preset.v1.${other.id}`]).toEqual(untouched);
+    expect(db.localData['unp.bookmark.v1.1001']).toEqual({ blockKey: '12' });
+    await expect(store.saveCurrent(source, defaults)).rejects.toBeInstanceOf(PresetConflictError);
+    const before = structuredClone(db.syncData);
+    db.fail();
+    await expect(store.saveCurrent(saved, defaults)).rejects.toThrow('QUOTA');
+    expect(db.syncData).toEqual(before);
+    expect(store.getSnapshot().selectedId).toBe(source.id);
+    store.dispose();
+  });
   it('saves reading mode and page options while old presets keep the live reading behavior', async () => {
     const current = {
       ...defaults,
