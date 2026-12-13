@@ -2,6 +2,8 @@
 
 PR에서는 변경 내용을 검사하고, main의 앱 릴리스에서만 배포합니다. 테스트와 배포는 별도 작업입니다. `PR policy`는 제목과 출발 브랜치만 확인하는 짧은 검사입니다.
 
+`PR policy`는 신뢰할 수 있는 대상 브랜치의 코드만 읽고 PR의 코드를 실행하지 않습니다. 토큰 권한은 `contents: read`이며 의존성 설치나 비밀 값 접근도 필요하지 않습니다. 공개 저장소의 기본 이벤트 제한에 대응하는 [Actions 정책](../.github/actions-policies/pr-metadata.json)은 `.github/workflows/policy.yml`에만 `pull_request_target`을 허용합니다. 다른 워크플로나 브랜치 보호를 함께 완화하지 않습니다. 정책 파일을 추가하는 것만으로 원격 설정이 바뀌지는 않으므로 관리자는 GitHub의 **Settings → Actions → Policies**에서 적용 상태를 확인하세요. [GitHub 이벤트 정책 안내](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target#default-policy-for-pull_request_target)를 참고하세요.
+
 ## 언제 무엇을 실행하나요?
 
 | 변경·이벤트                                                        | 실행                                                 |
@@ -42,7 +44,7 @@ PR은 표시된 head SHA를 검사합니다. 두 브랜치의 필수 검사에�
 3. 빌드가 바뀌었다면 `pnpm run build:e2e` 후 해당 `.spec.ts`만 실행합니다. 같은 빌드의 직전 실패만 다시 볼 때는 `pnpm exec playwright test --last-failed --workers=1`을 사용할 수 있습니다.
 4. 원인 수정 후 관련 검사부터 확인합니다. CI 설정·공통 런타임 변경 등 전체 회귀가 필요한 경우에만 범위를 넓힙니다. 우연히 통과할 때까지 전체 실행을 반복하지 않습니다.
 
-일반 결과는 다음 실행에서 갱신됩니다. 실패 사본은 `.output/qa/failures/run-*`에 남고, 정상 종료한 임시 프로필은 삭제합니다. 실행이 강제 종료되면 프로필이 남을 수 있습니다. GitHub 실패 산출물은 3일, 배포 준비 ZIP은 7일간 보관합니다.
+일반 결과는 다음 실행에서 갱신됩니다. 실패 사본은 `.output/qa/failures/run-*`에 남고, 정상 종료한 임시 프로필은 삭제합니다. 실행이 강제 종료되면 프로필이 남을 수 있습니다. GitHub 실패 산출물은 3일, 배포 준비 ZIP은 7일간 보관합니다. 성공한 브라우저 검사에서 생성한 프리셋·보조 설명 화면은 `synthetic-ui-review` 산출물로 3일간 제공해 PR에서 확인할 수 있습니다. 합성 내용만 포함하며 검사 프로필이나 실제 작품 화면은 올리지 않습니다.
 
 ```sh
 # 중단된 프로필·실패 사본 중 7일이 지난 정리 대상을 확인합니다.

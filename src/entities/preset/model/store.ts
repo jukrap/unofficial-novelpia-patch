@@ -12,6 +12,7 @@ import {
 import { checkSyncSize, type StoragePort } from '@/shared/platform/storage';
 import { builtInPresets, findPreset, legacyBuiltInPresets } from '../config/catalog';
 import { PresetConflictError, presetRevision, type PresetDraft } from './draft';
+import { parsePresetSortOrder, type PresetSortOrder } from './sort';
 
 export { builtInPresets, legacyBuiltInPresets, findPreset } from '../config/catalog';
 export { createPresetDraft, presetRevision, PresetConflictError, type PresetDraft } from './draft';
@@ -22,6 +23,7 @@ export {
 } from '@/shared/model/preferences';
 
 const INDEX = 'unp.presetIndex.v1';
+const SORT = 'unp.presetSort.v1';
 const key = (id: string) => `unp.preset.v1.${id}`;
 const presetSchema = z.object({
   id: z.string().min(1).max(180),
@@ -35,12 +37,16 @@ export interface PresetSnapshot {
   presets: Preset[];
   selectedId: string | null;
   error: string;
+  sortOrder: PresetSortOrder;
+  selectedBaseline: Preset | null;
 }
 export interface PresetSaveOptions {
   expectedRevision?: string;
+  select?: boolean;
 }
 
-function readState(raw: Record<string, unknown>): Omit<PresetSnapshot, 'error'> {
+type StoredPresets = Pick<PresetSnapshot, 'presets' | 'selectedId'>;
+function readState(raw: Record<string, unknown>): StoredPresets {
   const index = raw[INDEX] as { schemaVersion?: number; ids?: unknown; selectedId?: unknown };
   if (index?.schemaVersion !== 1 || !Array.isArray(index.ids))
     throw new Error('프리셋 버전을 확인해 주세요.');
@@ -66,7 +72,7 @@ function readState(raw: Record<string, unknown>): Omit<PresetSnapshot, 'error'> 
   };
 }
 
-function indexOf(state: Omit<PresetSnapshot, 'error'>) {
+function indexOf(state: StoredPresets) {
   return {
     schemaVersion: 1,
     ids: state.presets.map((preset) => preset.id),
@@ -74,7 +80,13 @@ function indexOf(state: Omit<PresetSnapshot, 'error'>) {
   };
 }
 export class PresetStore {
-  readonly state = observableState<PresetSnapshot>({ presets: [], selectedId: null, error: '' });
+  readonly state = observableState<PresetSnapshot>({
+    presets: [],
+    selectedId: null,
+    error: '',
+    sortOrder: 'newest',
+    selectedBaseline: null,
+  });
   private get snapshot() {
     return this.state.getState();
   }
@@ -134,7 +146,15 @@ export class PresetStore {
         await this.storage.local.set({ 'unp.migration.presets.complete.v1': true });
       } else await this.reload(raw);
       this.writable = true;
+      await this.storage.local
+        .get(SORT)
+        .then((raw) => {
+          this.publish({ sortOrder: parsePresetSortOrder(raw[SORT]) });
+        })
+        .catch(() => {});
       this.stop = this.storage.listen((changes, area) => {
+        if (area === 'local' && changes[SORT])
+          this.publish({ sortOrder: parsePresetSortOrder(changes[SORT].newValue) });
         if (
           area === 'sync' &&
           (changes[INDEX] || Object.keys(changes).some((k) => k.startsWith('unp.preset.v1.')))
@@ -154,10 +174,17 @@ export class PresetStore {
     }
   }
   private async reload(raw: Record<string, unknown>) {
-    this.publish(readState(raw));
+    const next = readState(raw);
+    this.publish({
+      ...next,
+      selectedBaseline:
+        this.writable && next.selectedId === this.snapshot.selectedId
+          ? this.snapshot.selectedBaseline
+          : (findPreset(next.selectedId, next.presets) ?? null),
+    });
   }
   private async write(
-    next: Omit<PresetSnapshot, 'error'>,
+    next: StoredPresets,
     items: Record<string, unknown>,
     raw: Record<string, unknown>
   ) {
@@ -168,7 +195,14 @@ export class PresetStore {
       await this.storage.local.set({ 'unp.presets.recovery.v1': next }).catch(() => {});
       throw error;
     }
-    this.publish({ ...next, error: '' });
+    this.publish({
+      ...next,
+      error: '',
+      selectedBaseline:
+        next.selectedId === this.snapshot.selectedId
+          ? this.snapshot.selectedBaseline
+          : (findPreset(next.selectedId, next.presets) ?? null),
+    });
   }
   async select(id: string | null) {
     return this.enqueue(async () => {
@@ -177,6 +211,19 @@ export class PresetStore {
       if (id && !findPreset(id, current.presets)) throw new Error('프리셋을 찾을 수 없습니다.');
       const next = { ...current, selectedId: id };
       await this.write(next, { [INDEX]: indexOf(next) }, raw);
+      this.publish({ selectedBaseline: findPreset(id, current.presets) ?? null });
+    });
+  }
+  async setSortOrder(value: string) {
+    const order = parsePresetSortOrder(value);
+    return this.enqueue(async () => {
+      await this.storage.local.set({ [SORT]: order });
+      this.publish({ sortOrder: order });
+    });
+  }
+  saveCurrent(source: Preset, settings: Settings) {
+    return this.save(source.name, source.description, settings, source.id, {
+      expectedRevision: presetRevision(source),
     });
   }
   async save(
@@ -211,14 +258,16 @@ export class PresetStore {
         throw new Error('같은 이름의 프리셋이 있습니다.');
       const next = {
         ...current,
+        selectedId: options.select ? parsed.id : current.selectedId,
         presets: original
           ? current.presets.map((preset) => (preset.id === original.id ? parsed : preset))
           : [...current.presets, parsed],
       };
       // Only the edited item is written. An unrelated preset or selection must not be overwritten.
       const items: Record<string, unknown> = { [key(parsed.id)]: parsed };
-      if (!original) items[INDEX] = indexOf(next);
+      if (!original || options.select) items[INDEX] = indexOf(next);
       await this.write(next, items, raw);
+      if (next.selectedId === parsed.id) this.publish({ selectedBaseline: parsed });
       return parsed;
     });
   }

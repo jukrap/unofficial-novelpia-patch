@@ -129,6 +129,8 @@ it('retains native paint changes made while extension colors are active', () => 
   note.style.backgroundColor = 'green';
   hint.style.border = '3px dashed blue';
   hint.style.boxShadow = '1px 1px 1px blue';
+  // Compare the browser-normalized value: jsdom 31 serializes the color first.
+  const nativeShadow = hint.style.boxShadow;
   controls.update({ ...defaults, readingSurfaces: 'theme' });
   // A later native write that has not been reapplied must also remain intact.
   note.style.backgroundImage = 'url("https://example.com/updated.png")';
@@ -140,7 +142,7 @@ it('retains native paint changes made while extension colors are active', () => 
   expect(hint.style.borderTopWidth).toBe('3px');
   expect(hint.style.borderTopStyle).toBe('dashed');
   expect(hint.style.borderTopColor).toBe('blue');
-  expect(hint.style.boxShadow).toBe('1px 1px 1px blue');
+  expect(hint.style.boxShadow).toBe(nativeShadow);
   controls.dispose();
 });
 

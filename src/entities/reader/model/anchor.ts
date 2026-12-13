@@ -48,6 +48,13 @@ export function rangeForAnchor(roots: ReaderRoots, anchor: ReadingAnchor): Range
   if (!block) return null;
   const nodes = texts(block);
   const range = document.createRange();
+  if (anchor.edge === 'before') {
+    const media = block.querySelector('img,svg,video,table');
+    if (media && [...media.getClientRects()].some((rect) => rect.width > 0 && rect.height > 0)) {
+      range.selectNode(media);
+      return range;
+    }
+  }
   let offset = Math.max(0, anchor.textOffset);
   for (const node of nodes) {
     if (offset < node.length) {
@@ -118,7 +125,21 @@ export function captureAnchor(roots: ReaderRoots): ReadingAnchor | null {
     }
     // A paragraph's bottom padding may be visible after all of its glyphs have
     // scrolled out. Anchor the next visible text, not the start of that paragraph.
-    if (!block.querySelector('img,svg,video,table')) continue;
+    // Columns can carry just a media paragraph's trailing padding onto the next
+    // page. Anchoring that empty fragment would snap every forward turn back to
+    // the image. The media itself must intersect the reading viewport.
+    const visibleMedia = [...block.querySelectorAll('img,svg,video,table')].some((media) =>
+      [...media.getClientRects()].some(
+        (r) =>
+          r.width > 0 &&
+          r.height > 0 &&
+          r.bottom > top + 1 &&
+          r.top < view.bottom &&
+          r.right > view.left + 1 &&
+          r.left < view.right - 1
+      )
+    );
+    if (!visibleMedia) continue;
     return {
       episodeId: roots.episodeId,
       blockKey: block.dataset.line ?? '0',

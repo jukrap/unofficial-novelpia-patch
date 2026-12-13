@@ -17,11 +17,13 @@ export function SelectControl({
   value,
   options,
   onChange,
+  matchTriggerWidth = false,
 }: {
   label: string;
   value: string;
   options: SelectOption[];
   onChange: (value: string) => void;
+  matchTriggerWidth?: boolean;
 }) {
   const id = useId();
   const trigger = useRef<HTMLButtonElement>(null);
@@ -61,7 +63,10 @@ export function SelectControl({
     const below = lower - rect.bottom - 5,
       above = rect.top - upper - 5;
     const down = below >= Math.min(300, options.length * 38 + 10) || below >= above;
-    const width = Math.min(Math.max(rect.width, 220), innerWidth - 24);
+    const width = Math.min(
+      matchTriggerWidth ? rect.width : Math.max(rect.width, 220),
+      innerWidth - 24
+    );
     menu.style.width = `${width}px`;
     menu.style.maxHeight = `${Math.max(40, Math.min(300, down ? below : above))}px`;
     menu.showPopover();

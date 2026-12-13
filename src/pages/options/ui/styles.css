@@ -99,14 +99,20 @@ body {
   color: var(--muted);
   font-size: 12px;
 }
-.management-content:has(.management-editor-actions:not([hidden]):not(:empty)) {
+.management-content:has(.management-editor-actions:not([hidden]):not(:empty)),
+.management-content:has(.management-save-actions:not([hidden]):has(.preset-save-action)) {
   padding-bottom: var(--editor-actions-height, 72px);
 }
-.management-editor-actions {
+.management-editor-actions,
+.management-save-actions {
   position: fixed;
   bottom: 0;
   z-index: 3;
   background: var(--paper);
+}
+.management-save-actions:has(.preset-save-action) {
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
 }
 .management-editor-actions:empty {
   display: none;

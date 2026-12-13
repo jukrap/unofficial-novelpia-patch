@@ -21,6 +21,7 @@ import {
   presetRevision,
   applyPresetSettings,
   presetSettingsEqual,
+  sortPresets,
   type PresetDraft,
 } from '@/entities/preset';
 import type { Preset } from '@/shared/model/preferences';
@@ -32,6 +33,7 @@ import {
 import { Modal } from '../fields/controls';
 import { PresetCard } from './preset-card';
 import { LoadingIndicator } from '@/shared/ui/loading-indicator';
+import { SelectControl } from '@/shared/ui/select-control';
 import presetStyles from './presets.css?inline';
 const PresetEditor = lazy(() =>
   import('./preset-editor').then((module) => ({ default: module.PresetEditor }))
@@ -75,6 +77,16 @@ interface EditorState {
   draft: PresetDraft;
   initial: PresetDraft;
 }
+type Confirmation =
+  | { kind: 'discard'; action: () => void }
+  | {
+      kind: 'delete';
+      id: string;
+      name: string;
+      expectedRevision: string;
+      fromEditor: boolean;
+      error: string;
+    };
 
 function draftChanged({ draft, initial }: EditorState) {
   return (
@@ -106,11 +118,9 @@ export function PresetManager({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
-  const [confirmation, setConfirmation] = useState<{
-    kind: 'discard' | 'delete';
-    action: () => void;
-  } | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const createButton = useRef<HTMLButtonElement>(null);
+  const focusAfterDeletion = useRef(false);
   const editorRef = useRef(editor);
   editorRef.current = editor;
   const dirty = editor ? draftChanged(editor) : false;
@@ -152,7 +162,7 @@ export function PresetManager({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
-  const run = async (task: () => Promise<void>) => {
+  const run = async (task: () => Promise<void>, onFailure?: (message: string) => void) => {
     if (busyRef.current) return;
     busyRef.current = true;
     setBusy(true);
@@ -160,11 +170,28 @@ export function PresetManager({
     try {
       await task();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause));
+      const message = cause instanceof Error ? cause.message : String(cause);
+      if (onFailure) onFailure(message);
+      else setError(message);
     } finally {
       busyRef.current = false;
       setBusy(false);
     }
+  };
+  const confirmDelete = () => {
+    if (confirmation?.kind !== 'delete' || busyRef.current) return;
+    const target = confirmation;
+    setConfirmation({ ...target, error: '' });
+    void run(
+      async () => {
+        await presets.remove(target.id, { expectedRevision: target.expectedRevision });
+        if (target.fromEditor) closeEditor();
+        focusAfterDeletion.current = true;
+        setConfirmation(null);
+        onNotify?.(`‘${target.name}’ 프리셋을 삭제했습니다.`);
+      },
+      (message) => setConfirmation({ ...target, error: message })
+    );
   };
   const apply = async (preset: Preset) => {
     // Persist the selected card before a reading-mode change can reload the viewer.
@@ -226,14 +253,16 @@ export function PresetManager({
     draft?.id && (!latest || presetRevision(latest) !== draft.sourceRevision)
   );
   const selectedLegacy = legacyBuiltInPresets.find((preset) => preset.id === snapshot.selectedId);
-  const matching =
+  const matching = sortPresets(
     snapshot.presets.length >= 7
       ? snapshot.presets.filter((preset) =>
           `${preset.name} ${preset.description}`
             .toLocaleLowerCase()
             .includes(query.trim().toLocaleLowerCase())
         )
-      : snapshot.presets;
+      : snapshot.presets,
+    snapshot.sortOrder
+  );
   const renderCard = (preset: Preset) => (
     <PresetCard
       key={preset.id}
@@ -248,6 +277,19 @@ export function PresetManager({
       }
       onEdit={preset.isDefault ? undefined : () => openEditor(preset)}
       onDuplicate={() => openEditor(preset, true)}
+      onDelete={
+        preset.isDefault
+          ? undefined
+          : () =>
+              setConfirmation({
+                kind: 'delete',
+                id: preset.id,
+                name: preset.name,
+                expectedRevision: presetRevision(preset),
+                fromEditor: false,
+                error: '',
+              })
+      }
     />
   );
   return (
@@ -301,14 +343,11 @@ export function PresetManager({
                   ? () =>
                       setConfirmation({
                         kind: 'delete',
-                        action: () =>
-                          void run(async () => {
-                            await presets.remove(draft.id!, {
-                              expectedRevision: draft.sourceRevision ?? undefined,
-                            });
-                            closeEditor();
-                            onNotify?.('프리셋을 삭제했습니다.');
-                          }),
+                        id: draft.id!,
+                        name: latest?.name ?? draft.name,
+                        expectedRevision: draft.sourceRevision ?? '',
+                        fromEditor: true,
+                        error: '',
                       })
                   : undefined
               }
@@ -330,15 +369,32 @@ export function PresetManager({
                 현재 설정으로 만들기
               </MotionButton>
             </header>
-            {snapshot.presets.length >= 7 ? (
-              <input
-                className="preset-search"
-                type="search"
-                aria-label="내 프리셋 검색"
-                placeholder="이름이나 설명 검색"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-              />
+            {snapshot.presets.length ? (
+              <div className="preset-toolbar">
+                {snapshot.presets.length >= 7 ? (
+                  <input
+                    className="preset-search"
+                    type="search"
+                    aria-label="내 프리셋 검색"
+                    placeholder="이름이나 설명 검색"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                  />
+                ) : null}
+                <div className="preset-sort">
+                  <SelectControl
+                    label="내 프리셋 정렬"
+                    matchTriggerWidth
+                    value={snapshot.sortOrder}
+                    options={[
+                      { value: 'newest', label: '최신순' },
+                      { value: 'oldest', label: '오래된순' },
+                      { value: 'name', label: '이름순' },
+                    ]}
+                    onChange={(order) => void run(() => presets.setSortOrder(order))}
+                  />
+                </div>
+              </div>
             ) : null}
             {matching.length ? (
               <div className="preset-gallery">{matching.map(renderCard)}</div>
@@ -374,31 +430,52 @@ export function PresetManager({
           ) : null}
         </>
       )}
-      <AnimatePresence>
+      <AnimatePresence
+        onExitComplete={() => {
+          if (!focusAfterDeletion.current) return;
+          focusAfterDeletion.current = false;
+          // Wait until the modal leaves the top layer before focusing the gallery.
+          requestAnimationFrame(() => createButton.current?.focus({ preventScroll: true }));
+        }}
+      >
         {confirmation ? (
           <Modal
             title={confirmation.kind === 'delete' ? '프리셋 삭제' : '편집 내용 버리기'}
-            onClose={() => setConfirmation(null)}
+            onClose={() => {
+              if (!busyRef.current) setConfirmation(null);
+            }}
           >
-            <p>
+            <p className="preset-confirmation-message">
               {confirmation.kind === 'delete'
-                ? `‘${draft?.name}’ 프리셋을 삭제할까요? 현재 읽기 설정은 유지됩니다.`
+                ? `‘${confirmation.name}’ 프리셋을 삭제할까요? 현재 읽기 설정은 유지됩니다.`
                 : '저장하지 않은 편집 내용이 있습니다. 이 내용을 버리고 이동할까요?'}
             </p>
+            {confirmation.kind === 'delete' && confirmation.error ? (
+              <p className="message error" role="alert">
+                {confirmation.error}
+              </p>
+            ) : null}
             <div className="button-row modal-actions">
-              <MotionButton type="button" onClick={() => setConfirmation(null)}>
+              <MotionButton type="button" disabled={busy} onClick={() => setConfirmation(null)}>
                 {confirmation.kind === 'delete' ? '취소' : '계속 편집'}
               </MotionButton>
               <MotionButton
                 type="button"
-                className="primary"
+                className={confirmation.kind === 'delete' ? 'preset-delete-confirm' : 'primary'}
+                disabled={busy}
+                aria-busy={busy || undefined}
                 onClick={() => {
+                  if (busyRef.current) return;
+                  if (confirmation.kind === 'delete') {
+                    confirmDelete();
+                    return;
+                  }
                   const action = confirmation.action;
                   setConfirmation(null);
                   action();
                 }}
               >
-                {confirmation.kind === 'delete' ? '삭제' : '버리고 이동'}
+                {confirmation.kind === 'delete' ? (busy ? '삭제 중…' : '삭제') : '버리고 이동'}
               </MotionButton>
             </div>
           </Modal>

@@ -11,5 +11,7 @@ export interface OptionsContext {
 export interface OptionsScreenProps extends OptionsContext {
   onNotify: (message: string) => void;
   actionTarget: HTMLElement | null;
+  saveTarget: HTMLElement | null;
+  active: boolean;
   section: SettingsSection;
 }

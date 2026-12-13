@@ -230,7 +230,15 @@ export function FontWeightControl({
   const selected = settings.forceBold && canSynthesize ? 'bold' : String(effectiveWeight(settings));
   return (
     <>
-      <Row label="글자 두께">
+      <Row
+        label="글자 두께"
+        description={
+          effectiveWeight(settings) >= 700
+            ? '본문이 굵어 작가의 강조가 덜 구별될 수 있습니다. 아래에서 그림자, 배경 또는 테두리를 함께 사용해 보세요.'
+            : undefined
+        }
+        descriptionClassName="weight-advice"
+      >
         <SelectControl
           label="글자 두께"
           value={selected}
@@ -257,12 +265,6 @@ export function FontWeightControl({
               : []),
           ]}
         />
-        {effectiveWeight(settings) >= 700 ? (
-          <p className="hint weight-advice">
-            본문이 굵어 작가의 강조가 덜 구별될 수 있습니다. 아래에서 그림자, 배경 또는 테두리를
-            함께 사용해 보세요.
-          </p>
-        ) : null}
       </Row>
     </>
   );

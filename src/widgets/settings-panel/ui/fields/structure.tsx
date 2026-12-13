@@ -34,8 +34,19 @@ export function SettingGroup({ title, children }: { title: string; children: Rea
     </div>
   );
 }
-export function Row({ label, children }: { label: string; children: ReactNode }) {
+export function Row({
+  label,
+  description,
+  descriptionClassName = '',
+  children,
+}: {
+  label: string;
+  description?: ReactNode;
+  descriptionClassName?: string;
+  children: ReactNode;
+}) {
   const helpId = useId();
+  const descriptionId = useId();
   return (
     <div className="row">
       <SettingLabel label={label} descriptionId={helpId} />
@@ -43,9 +54,18 @@ export function Row({ label, children }: { label: string; children: ReactNode })
         className="control"
         role="group"
         aria-label={label}
-        aria-describedby={settingHelp[label] ? helpId : undefined}
+        aria-describedby={
+          [settingHelp[label] ? helpId : '', description ? descriptionId : '']
+            .filter(Boolean)
+            .join(' ') || undefined
+        }
       >
         {children}
+        {description ? (
+          <p className={`control-description ${descriptionClassName}`.trim()} id={descriptionId}>
+            {description}
+          </p>
+        ) : null}
       </div>
     </div>
   );

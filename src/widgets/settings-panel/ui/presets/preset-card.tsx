@@ -11,6 +11,7 @@ export function PresetCard({
   onApply,
   onEdit,
   onDuplicate,
+  onDelete,
 }: {
   preset: Preset;
   current: boolean;
@@ -18,6 +19,7 @@ export function PresetCard({
   onApply: () => void;
   onEdit?: () => void;
   onDuplicate: () => void;
+  onDelete?: () => void;
 }) {
   const card = useRef<HTMLElement>(null);
   const [visible, setVisible] = useState(false);
@@ -117,6 +119,17 @@ export function PresetCard({
         >
           {preset.isDefault ? '복제하여 편집' : '복제'}
         </MotionButton>
+        {!preset.isDefault && onDelete ? (
+          <MotionButton
+            type="button"
+            className="preset-card-delete"
+            disabled={busy}
+            aria-label={`${preset.name} 삭제`}
+            onClick={onDelete}
+          >
+            삭제
+          </MotionButton>
+        ) : null}
       </div>
     </article>
   );

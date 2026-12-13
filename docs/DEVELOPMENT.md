@@ -72,14 +72,16 @@ CI는 Linux에서 정적 검사·단위 검사·일반 빌드를, Windows에서 
 
 ### 검사 선택과 산출물
 
-| 변경 범위                    | 관련 검사                                                                             |
-| ---------------------------- | ------------------------------------------------------------------------------------- |
-| 페이지·높이·읽던 위치        | `reader`, `reader-height`, `page-effects`, `paragraph-spacing`, `session-restore`     |
-| 설정창·프리셋·파일·글꼴      | `ui-finishing`, `preset-loading`, `management`, `user-fonts`, `navigation-fonts`      |
-| 초기 표시·이미지·보조 영역   | `initial-display`, `presentation`, `background-images`, `reading-polish`, `finishing` |
-| 릴리스·버전·스토어 제출 분기 | `pnpm run test:release`, `pnpm run release:check`                                     |
+| 변경 범위                    | 관련 검사                                                                                          |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| 페이지·높이·읽던 위치        | `reader`, `reader-height`, `page-effects`, `paragraph-spacing`, `session-restore`                  |
+| 설정창·프리셋·파일·글꼴      | `ui-finishing`, `preset-loading`, `preset-actions`, `management`, `user-fonts`, `navigation-fonts` |
+| 초기 표시·이미지·보조 영역   | `initial-display`, `presentation`, `background-images`, `reading-polish`, `finishing`              |
+| 릴리스·버전·스토어 제출 분기 | `pnpm run test:release`, `pnpm run release:check`                                                  |
 
 표의 브라우저 검사 이름은 `tests/e2e`의 `.spec.ts` 파일명입니다. 특정 파일만 실행할 때도 먼저 `pnpm run build:e2e`로 현재 소스를 반영합니다. `--list`는 등록 확인이며 실제 실행이 아닙니다. 부분 검사와 전체 검사를 구분해 기록하세요.
+
+삽화 페이지 검사는 원사이트처럼 인라인 크기와 눈에 보이지 않는 문자가 함께 있는 문단을 사용합니다. 이미지 크기가 맞더라도 문단의 빈 조각이 다음 열에 남으면 위치 복원이 이전 쪽으로 돌아갈 수 있으므로, 클릭·화살표·진행바 이동과 재방문을 함께 확인합니다. 프리셋 삭제·빠른 저장은 설정 페이지와 테마박스에서 저장 실패, 취소, 다른 화면의 수정 충돌과 기존 데이터 보존을 검사합니다.
 
 일반 회귀 결과는 `.output/qa/results/`에, 실패 당시 결과 사본은 `.output/qa/failures/`에 남습니다. 브라우저 프로필은 `.output/qa/profiles/`의 실행별 폴더를 사용하고 실행 종료 시 정리합니다. 실제 사이트 검사 결과는 `_reference/live/`에 남으며 작품 내용이나 네트워크 헤더가 포함될 수 있으므로 공개 CI 산출물로 올리지 않습니다. 이전 실패나 중단된 프로필의 7일 보관·정리 절차는 [CI 운영](CI.md#실패를-조사하는-순서)을 따릅니다.
 
