@@ -506,6 +506,10 @@ test('terminal recommendations reserve reading space and wheel-up does not bounc
         const values: number[] = [];
         const sample = () => {
           values.push(document.getElementById('novel_box')!.scrollTop);
+          // A native fade can finish while the first visible line is partially scrolled.
+          const line = document.querySelector<HTMLElement>('[data-unp-line]')!;
+          if (values.length === 3) line.style.opacity = '0.8';
+          if (values.length === 6) line.style.removeProperty('opacity');
           if (values.length < 30) requestAnimationFrame(sample);
           else resolve(values);
         };

@@ -717,16 +717,25 @@ export function startViewer(isContextValid = hasExtensionContext, preparation?: 
         preparation?.reveal();
       observer = new MutationObserver((records) => {
         if (
-          records.some(
-            (r) =>
-              (r.type === 'attributes' && (r.target as Element).id === 'theme_box') ||
-              [...r.addedNodes, ...r.removedNodes].some(
-                (n) =>
-                  n instanceof HTMLElement &&
-                  !n.hasAttribute('data-unp-measure') &&
-                  !n.closest('#unp-panel-host')
-              )
-          )
+          records.some((r) => {
+            if (r.type === 'attributes') {
+              const target = r.target as Element;
+              if (target.id === 'theme_box' || target.matches('.line[data-line]')) return true;
+              // The site can release a prepared body without replacing its nodes.
+              return (
+                !engine &&
+                target.matches(
+                  '#novel_box,#novel_text,#novel_drawing,#novel_drawing_page,#novel_drawing_page_c'
+                )
+              );
+            }
+            return [...r.addedNodes, ...r.removedNodes].some(
+              (n) =>
+                n instanceof HTMLElement &&
+                !n.hasAttribute('data-unp-measure') &&
+                !n.closest('#unp-panel-host')
+            );
+          })
         )
           schedule();
       });
@@ -734,7 +743,7 @@ export function startViewer(isContextValid = hasExtensionContext, preparation?: 
         childList: true,
         subtree: true,
         attributes: true,
-        attributeFilter: ['style'],
+        attributeFilter: ['style', 'hidden', 'class'],
       });
       const changed = () => {
         const s = settings.getSnapshot().settings;

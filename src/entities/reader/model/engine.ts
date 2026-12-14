@@ -33,10 +33,13 @@ export interface ReaderState {
 // Native option callbacks can replace a body's lines between animation frames.
 // Already-owned reading roots keep their palette and typography for those new
 // lines immediately; protected service content is never matched by this fallback.
-const readingLine = `:is([data-unp-line],[data-unp-reader]>.line[data-line]:not(${protectedSelector}):not(:has(${protectedSelector})))`;
+const readingLine = `:is([data-unp-line],[data-unp-reader]>.line[data-line]:not(${protectedSelector}):not(:has(${protectedSelector}))):not([hidden])`;
 const emphasisSelector = `:is(${readingLine}:is(b,strong,[data-unp-emphasis]),${readingLine} :is(b,strong,[data-unp-emphasis]))`;
+// Paragraph layout is only a default. Keep it below the site's own rules,
+// including rules that become active during a turn or at a different width.
 const css = `
-${readingLine} { display:block !important; font-family:var(--unp-font) !important;font-size:var(--unp-size) !important;font-weight:var(--unp-weight) !important;line-height:var(--unp-line-height) !important;letter-spacing:var(--unp-letter) !important;word-break:var(--unp-word) !important;overflow-wrap:anywhere;color:var(--unp-color) !important;margin:0 !important;min-height:0; }
+@layer { :where(${readingLine}) { display:block } }
+${readingLine} { font-family:var(--unp-font) !important;font-size:var(--unp-size) !important;font-weight:var(--unp-weight) !important;line-height:var(--unp-line-height) !important;letter-spacing:var(--unp-letter) !important;word-break:var(--unp-word) !important;overflow-wrap:anywhere;color:var(--unp-color) !important;margin:0 !important;min-height:0; }
 [data-unp-line]+br{display:none !important}
 ${readingLine}[data-unp-empty]{height:1px !important;margin-bottom:var(--unp-paragraph) !important;min-height:0 !important;line-height:0 !important}
 [data-unp-paragraph]{padding-bottom:var(--unp-paragraph-gap) !important}
@@ -125,7 +128,7 @@ export class ReaderEngine {
     );
     this.sheet.textContent = css;
     this.sheet.dataset.unpReaderStyle = '';
-    document.head.append(this.sheet);
+    document.head.prepend(this.sheet);
     for (const el of [this.extent, this.sentinel]) {
       el.dataset.unpMeasure = '';
       el.setAttribute('aria-hidden', 'true');
@@ -139,21 +142,40 @@ export class ReaderEngine {
       this.schedule();
     });
     this.resize.observe(roots.box);
+    const priorStyle = document.createElement('span').style;
     this.mutations = new MutationObserver((records) => {
-      if (
-        records.some(
-          (r) =>
+      let repaint = false;
+      const reflow = records.some((r) => {
+        if (r.type !== 'attributes')
+          return (
             r.type === 'characterData' ||
             [...r.addedNodes, ...r.removedNodes].some(
               (n) => !(n instanceof HTMLElement && n.hasAttribute('data-unp-measure'))
             )
-        )
-      ) {
-        this.cancelTransitions();
-        this.schedule();
-      }
+          );
+        const target = r.target as HTMLElement;
+        if (!target.closest('.line[data-line]')) return false;
+        repaint = true;
+        if (r.attributeName !== 'style') return true;
+        // A fade or color change invalidates a turn snapshot, but re-anchoring
+        // the scroll viewport here would snap a partially visible line into view.
+        priorStyle.cssText = r.oldValue ?? '';
+        return (
+          priorStyle.display !== target.style.display ||
+          priorStyle.contentVisibility !== target.style.contentVisibility ||
+          priorStyle.fontWeight !== target.style.fontWeight
+        );
+      });
+      if (reflow || repaint) this.cancelTransitions();
+      if (reflow) this.schedule();
     });
-    this.mutations.observe(roots.body, { childList: true, subtree: true, characterData: true });
+    this.mutations.observe(roots.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['hidden', 'class', 'style'],
+      attributeOldValue: true,
+    });
     roots.box.addEventListener('scroll', this.onScroll, { passive: true });
     roots.pageContainer?.addEventListener('scroll', this.onScroll, { passive: true });
     roots.body.addEventListener('load', this.onLoad, true);

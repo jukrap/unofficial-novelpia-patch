@@ -144,7 +144,7 @@ export class PageEffects {
     host.dataset.unpPageEffect = effect;
     host.setAttribute('aria-hidden', 'true');
     host.inert = true;
-    host.style.cssText = `position:absolute;left:0;top:0;width:${from.view.width}px;height:${from.view.height}px;margin:0;padding:0;border:0;box-sizing:border-box;overflow:hidden;pointer-events:none;z-index:3;`;
+    host.style.cssText = `position:absolute;left:0;top:0;width:${from.view.width}px;height:${from.view.height}px;margin:0;padding:0;border:0;box-sizing:border-box;overflow:hidden;pointer-events:none;user-select:none;z-index:3;`;
     // Keep the overlay within the reader's stacking context, below service modals.
     container.parentElement?.append(host);
     // A native will-change/transform ancestor can establish a containing block.

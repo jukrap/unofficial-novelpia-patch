@@ -8,6 +8,20 @@ export interface ReaderRoots {
   mode: 'scroll' | 'page';
   episodeId: string;
 }
+function isReadingLine(el: HTMLElement): boolean {
+  return !el.closest(protectedSelector) && !el.querySelector(protectedSelector);
+}
+
+// The startup fade may still hide the ink. Check for layout boxes rather than
+// overriding visibility or assuming that a placeholder is a loaded chapter.
+function hasLayout(root: HTMLElement) {
+  for (const line of root.querySelectorAll<HTMLElement>('.line[data-line]')) {
+    if (!line.closest('[hidden]') && line.getClientRects().length && isReadingLine(line))
+      return true;
+  }
+  return false;
+}
+
 export function detectReader(): ReaderRoots | null {
   const box = document.querySelector<HTMLElement>('#novel_box');
   const text = document.querySelector<HTMLElement>('#novel_text');
@@ -19,7 +33,10 @@ export function detectReader(): ReaderRoots | null {
     getComputedStyle(page).display !== 'none' &&
     (!scroll?.querySelector('.line') || getComputedStyle(scroll).display === 'none');
   const body = pageMode ? page : scroll;
-  if (!body?.querySelector('.line')) return null;
+  if (!body) return null;
+  // Native lists and comments temporarily hide the existing reader as a whole.
+  const suspended = body.hasAttribute('data-unp-reader') && !box.getClientRects().length;
+  if (suspended ? !body.querySelector('.line[data-line]') : !hasLayout(body)) return null;
   const episodeId =
     location.pathname.match(/\/viewer\/(\d+)/)?.[1] ??
     document.querySelector<HTMLInputElement>('#content_no')?.value;
@@ -34,12 +51,7 @@ export function detectReader(): ReaderRoots | null {
   };
 }
 export function readingBlocks(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>('.line[data-line]')].filter(
-    (el) =>
-      !el.matches(protectedSelector) &&
-      !el.querySelector(protectedSelector) &&
-      !el.closest(protectedSelector)
-  );
+  return [...root.querySelectorAll<HTMLElement>('.line[data-line]')].filter(isReadingLine);
 }
 export function inputIsBusy(event?: Event): boolean {
   const path = event?.composedPath() ?? [document.activeElement];
