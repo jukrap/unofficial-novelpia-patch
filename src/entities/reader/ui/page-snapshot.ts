@@ -64,7 +64,8 @@ function snapshotPaint(source: HTMLElement, container: HTMLElement): SnapshotPai
     element = element.parentElement
   ) {
     const style = getComputedStyle(element);
-    if (style.display === 'none' || style.contentVisibility === 'hidden') return null;
+    if (element.hidden || style.display === 'none' || style.contentVisibility === 'hidden')
+      return null;
     const opacity = Number.parseFloat(style.opacity);
     paint.opacity *= Number.isFinite(opacity) ? opacity : 1;
     if (paint.opacity === 0) return null;

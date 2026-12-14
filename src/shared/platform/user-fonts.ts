@@ -38,13 +38,16 @@ async function request<T>(action: string, data: Record<string, unknown> = {}): P
 }
 export async function refreshUserFonts() {
   const token = ++generation;
+  // Options loads the library in the background. Give a cold IndexedDB open
+  // more time there without delaying the viewer's fallback to a system font.
+  const timeoutMs = location.protocol === 'chrome-extension:' ? 8000 : 2000;
   let timeout: ReturnType<typeof setTimeout>;
   const next = await Promise.race([
     request<UserFont[]>('list'),
     new Promise<never>((_, reject) => {
       timeout = setTimeout(
         () => reject(new Error('글꼴 보관함 응답이 늦습니다. 다시 시도해 주세요.')),
-        2000
+        timeoutMs
       );
     }),
   ]).finally(() => clearTimeout(timeout));
