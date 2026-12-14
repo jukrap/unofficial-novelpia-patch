@@ -1,6 +1,6 @@
 Third-party runtime software distributed with Unofficial Novelpia Patch
 
-Local font file parser: fontkit 2.0.4 and its runtime dependency notices are in
+Local font file parser: fontkit 3.0.0 and its runtime dependency notices are in
 licenses/User-Font-Parser-Licenses.txt. User-supplied fonts remain local files and
 are not distributed with the extension.
 
@@ -197,7 +197,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 
-react-router 8.5.2
+react-router 8.5.4
 ================================================
 
 MIT License

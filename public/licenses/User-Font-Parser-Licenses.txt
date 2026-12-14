@@ -1,62 +1,66 @@
 USER FONT PARSER — THIRD-PARTY LICENSES AND NOTICES
 
-Unofficial Novelpia Patch includes fontkit 2.0.4 for local font metadata reading.
-This file preserves notices for its installed runtime dependency tree. Build-
-time/dev dependencies are excluded; an individual runtime module may be omitted
-from an optimized bundle. Licenses for user-selected font files are independent
-of the parser and are not replaced by these notices.
-
-Package versions and local license files were checked against package-lock.json
-and the installed npm releases. Where a release has no separate license file,
-its published MIT declaration and author metadata are identified explicitly.
-No missing copyright years or copyright-holder lines have been invented.
-
-The dependency browser bundles do not consistently retain their original source
-license comments. These notices accompany the extension as a separate file.
-
-Runtime packages:
-  fontkit 2.0.4
-  @swc/helpers 0.5.23
-  tslib 2.8.1
-  brotli 1.3.3
-  base64-js 1.5.1
-  clone 2.1.2
-  dfa 1.2.0
-  fast-deep-equal 3.1.3
-  restructure 3.0.2
-  tiny-inflate 1.0.3
-  unicode-properties 1.4.1
-  unicode-trie 2.0.0
-  pako 0.2.9
-
-Additional upstream notices are preserved below for code/data origins explicitly
-identified in these packages: base64-arraybuffer, HarfBuzz, tiny inflate, ICU and
-Unicode data. Source snapshots for these supplemental notices are identified;
-the JavaScript ports do not identify exact revisions of every original project.
-
+Unofficial Novelpia Patch uses fontkit 3.0.0 to read local font metadata.
+The following versions match pnpm-lock.yaml. Notices cover the runtime
+dependencies, including code that a production build may omit. User-supplied
+font files retain their own licenses.
 
 ==============================================================================
-fontkit 2.0.4
+fontkit 3.0.0
 Project: https://github.com/foliojs/fontkit
 Published license: MIT
-Source release commit: fbf3b9ef21eebd219eb73e666faed573af0fba09
-License declaration: https://raw.githubusercontent.com/foliojs/fontkit/fbf3b9ef21eebd219eb73e666faed573af0fba09/README.md
-Author listed by upstream package.json: Devon Govett <devongovett@gmail.com>
+Notice source: fontkit@3.0.0/LICENSE (npm distribution)
 
-The published package and corresponding upstream revision have no separate
-LICENSE file or package-level copyright notice. The README's license section is:
+MIT License
 
-  ## License
-  MIT
+Copyright (c) 2014-present Devon Govett
 
-The MIT permission and warranty terms are reproduced in the common MIT terms
-section below. No copyright year has been supplied for this package.
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 ==============================================================================
-@swc/helpers 0.5.23
-Project: https://github.com/swc-project/swc
-Published license: Apache-2.0
-Notice source: @swc/helpers@0.5.23/LICENSE (npm distribution)
+brotli 2.2.0
+Project: https://github.com/foliojs/brotli.js
+Published license: MIT
+License declaration: brotli@2.2.0 (package.json and README)
+Author: Devon Govett
+
+The npm release declares the MIT license without a separate license file.
+The MIT terms reproduced in the fontkit section also apply here.
+
+Decoder notice from brotli@2.2.0/dec/decode.js (also present in
+bit_reader.js, context.js, dictionary-data.js, dictionary.js, prefix.js
+and transform.js). The Apache License follows.
+
+/* Copyright 2013 Google Inc. All Rights Reserved.
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+*/
 
 Apache License
                         Version 2.0, January 2004
@@ -258,161 +262,26 @@ Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
-limitations under the License.
 
 ==============================================================================
-tslib 2.8.1
-Project: https://github.com/microsoft/tslib
-Published license: 0BSD
-Notice source: tslib@2.8.1/LICENSE.txt (npm distribution)
-
-Copyright (c) Microsoft Corporation.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-
-Additional upstream CopyrightNotice.txt:
-
-/******************************************************************************
-Copyright (c) Microsoft Corporation.
-
-Permission to use, copy, modify, and/or distribute this software for any
-purpose with or without fee is hereby granted.
-
-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY
-AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM
-LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR
-OTHER TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR
-PERFORMANCE OF THIS SOFTWARE.
-***************************************************************************** */
-
-==============================================================================
-brotli 1.3.3
-Project: https://github.com/foliojs/brotli.js
-Published license: MIT
-Source release commit: e36051345f6d27a56e5f39ea70d2f789b8574046
-License declaration: https://raw.githubusercontent.com/foliojs/brotli.js/e36051345f6d27a56e5f39ea70d2f789b8574046/readme.md
-Author listed by upstream package.json: Devon Govett <devongovett@gmail.com>
-
-The published package and corresponding upstream revision have no separate
-LICENSE file or package-level copyright notice. The README's license section is:
-
-  ## License
-  MIT
-
-The MIT permission and warranty terms are reproduced in the common MIT terms
-section below. No copyright year has been supplied for this package.
-
-The decoder also retains this distinct Apache-2.0 source notice:
-Source: https://github.com/foliojs/brotli.js/blob/e36051345f6d27a56e5f39ea70d2f789b8574046/dec/decode.js
-The same header appears in bit_reader.js, context.js, dictionary-data.js,
-dictionary.js, prefix.js and transform.js. The Apache-2.0 license text is
-reproduced in the @swc/helpers section above.
-
-/* Copyright 2013 Google Inc. All Rights Reserved.
-
-   Licensed under the Apache License, Version 2.0 (the "License");
-   you may not use this file except in compliance with the License.
-   You may obtain a copy of the License at
-
-   http://www.apache.org/licenses/LICENSE-2.0
-
-   Unless required by applicable law or agreed to in writing, software
-   distributed under the License is distributed on an "AS IS" BASIS,
-   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
-   See the License for the specific language governing permissions and
-   limitations under the License.
-*/
-
-==============================================================================
-base64-js 1.5.1
-Project: https://github.com/beatgammit/base64-js
-Published license: MIT
-Notice source: base64-js@1.5.1/LICENSE (npm distribution)
-
-The MIT License (MIT)
-
-Copyright (c) 2014 Jameson Little
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-==============================================================================
-clone 2.1.2
-Project: https://github.com/pvorb/node-clone
-Published license: MIT
-Notice source: clone@2.1.2/LICENSE (npm distribution)
-
-Copyright © 2011-2015 Paul Vorbach <paul@vorba.ch>
-
-Permission is hereby granted, free of charge, to any person obtaining a copy of
-this software and associated documentation files (the “Software”), to deal in
-the Software without restriction, including without limitation the rights to
-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
-the Software, and to permit persons to whom the Software is furnished to do so,
-subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, OUT OF OR IN CONNECTION WITH THE
-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-==============================================================================
-dfa 1.2.0
+dfa 2.0.0
 Project: https://github.com/foliojs/dfa
 Published license: MIT
-Source release commit: 3f5e603e5082caedabefefdf53e8a6ca3111e966
-License declaration: https://raw.githubusercontent.com/foliojs/dfa/3f5e603e5082caedabefefdf53e8a6ca3111e966/README.md
-Author listed by upstream package.json: Devon Govett <devongovett@gmail.com>
+License declaration: dfa@2.0.0 (package.json and README)
+Author: Devon Govett
 
-The published package and corresponding upstream revision have no separate
-LICENSE file or package-level copyright notice. The README's license section is:
-
-  ## License
-  MIT
-
-The MIT permission and warranty terms are reproduced in the common MIT terms
-section below. No copyright year has been supplied for this package.
+The npm release declares the MIT license without a separate license file.
+The MIT terms reproduced in the fontkit section also apply here.
 
 ==============================================================================
-fast-deep-equal 3.1.3
-Project: https://github.com/epoberezkin/fast-deep-equal
+fflate 0.8.4
+Project: https://github.com/101arrowz/fflate
 Published license: MIT
-Notice source: fast-deep-equal@3.1.3/LICENSE (npm distribution)
+Notice source: fflate@0.8.4/LICENSE (npm distribution)
 
 MIT License
 
-Copyright (c) 2017 Evgeny Poberezkin
+Copyright (c) 2026 Arjun Barrett
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -461,38 +330,10 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-tiny-inflate 1.0.3
-Project: https://github.com/foliojs/tiny-inflate
-Published license: MIT
-Notice source: tiny-inflate@1.0.3/LICENSE (npm distribution)
-
-MIT License
-
-Copyright (c) 2015-present Devon Govett
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-
-==============================================================================
-unicode-properties 1.4.1
+unicode-properties 2.0.2
 Project: https://github.com/foliojs/unicode-properties
 Published license: MIT
-Notice source: unicode-properties@1.4.1/LICENSE (npm distribution)
+Notice source: unicode-properties@2.0.2/LICENSE (npm distribution)
 
 Copyright 2018
 
@@ -503,10 +344,10 @@ The above copyright notice and this permission notice shall be included in all c
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-unicode-trie 2.0.0
+unicode-trie 3.0.0
 Project: https://github.com/foliojs/unicode-trie
 Published license: MIT
-Notice source: unicode-trie@2.0.0/LICENSE (npm distribution)
+Notice source: unicode-trie@3.0.0/LICENSE (npm distribution)
 
 Copyright 2018
 
@@ -515,64 +356,11 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-==============================================================================
-pako 0.2.9
-Project: https://github.com/nodeca/pako
-Published license: MIT
-Notice source: pako@0.2.9/LICENSE (npm distribution)
-
-(The MIT License)
-
-Copyright (C) 2014-2016 by Vitaly Puzrin
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in
-all copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
-THE SOFTWARE.
-
-==============================================================================
-COMMON MIT PERMISSION AND WARRANTY TERMS
-
-Applies to the MIT declarations above where upstream did not include a separate
-license text. These standard terms are copied from the MIT text distributed with
-fast-deep-equal 3.1.3, without assigning its copyright notice to other projects.
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
 
 ==============================================================================
 SUPPLEMENTAL: base64-arraybuffer
 
-fontkit/src/utils.js identifies its Base64 implementation as based on
+The Base64 decoder in fontkit traces back to
 https://github.com/niklasvh/base64-arraybuffer under the MIT license.
 The exact ported revision is not identified there; this notice is from the
 official v1.0.2 release:
@@ -604,11 +392,9 @@ OTHER DEALINGS IN THE SOFTWARE.
 ==============================================================================
 SUPPLEMENTAL: HarfBuzz-derived portions
 
-fontkit identifies HarfBuzz-derived code in UnicodeLayoutEngine.js,
-ArabicShaper.js and IndicShaper.js. These are JavaScript ports, not a distribution
-of the HarfBuzz library. fontkit does not specify an exact HarfBuzz revision.
-The following are the corresponding source-file notices in the official 1.0.6
-snapshot. The source notices are retained without inventing a copyright year.
+The fallback layout and several script shapers in fontkit draw on HarfBuzz.
+The source notices below refer to the linked snapshots. The exact ported
+revisions are unspecified.
 
 https://raw.githubusercontent.com/harfbuzz/harfbuzz/1.0.6/src/hb-ot-shape-fallback.cc
 
@@ -694,37 +480,89 @@ https://raw.githubusercontent.com/harfbuzz/harfbuzz/1.0.6/src/hb-ot-shape-comple
  * Google Author(s): Behdad Esfahbod
  */
 
+https://raw.githubusercontent.com/harfbuzz/harfbuzz/ae8e111455a430fc51e6abe1555435192ff5db7d/src/hb-ot-shaper-hebrew.cc
 
-==============================================================================
-SUPPLEMENTAL: Joergen Ibsen's tiny inflate
+/*
+ * Copyright © 2010,2012  Google, Inc.
+ *
+ *  This is part of HarfBuzz, a text shaping library.
+ *
+ * Permission is hereby granted, without written agreement and without
+ * license or royalty fees, to use, copy, modify, and distribute this
+ * software and its documentation for any purpose, provided that the
+ * above copyright notice and the following two paragraphs appear in
+ * all copies of this software.
+ *
+ * IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES
+ * ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN
+ * IF THE COPYRIGHT HOLDER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
+ * DAMAGE.
+ *
+ * THE COPYRIGHT HOLDER SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING,
+ * BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ *
+ * Google Author(s): Behdad Esfahbod
+ */
 
-tiny-inflate's README identifies its implementation as a JavaScript port of
-Joergen Ibsen's tiny inflate. The port's own MIT license appears above.
-The following upstream notice was obtained from:
-https://raw.githubusercontent.com/jibsen/tinf/master/LICENSE
+https://raw.githubusercontent.com/harfbuzz/harfbuzz/ae8e111455a430fc51e6abe1555435192ff5db7d/src/hb-ot-shaper-myanmar.cc
 
-The zlib License (Zlib)
+/*
+ * Copyright © 2011,2012,2013  Google, Inc.
+ *
+ *  This is part of HarfBuzz, a text shaping library.
+ *
+ * Permission is hereby granted, without written agreement and without
+ * license or royalty fees, to use, copy, modify, and distribute this
+ * software and its documentation for any purpose, provided that the
+ * above copyright notice and the following two paragraphs appear in
+ * all copies of this software.
+ *
+ * IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES
+ * ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN
+ * IF THE COPYRIGHT HOLDER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
+ * DAMAGE.
+ *
+ * THE COPYRIGHT HOLDER SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING,
+ * BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ *
+ * Google Author(s): Behdad Esfahbod
+ */
 
-Copyright (c) 2003-2019 Joergen Ibsen
+https://raw.githubusercontent.com/harfbuzz/harfbuzz/ae8e111455a430fc51e6abe1555435192ff5db7d/src/hb-ot-shaper-thai.cc
 
-This software is provided 'as-is', without any express or implied
-warranty. In no event will the authors be held liable for any damages
-arising from the use of this software.
-
-Permission is granted to anyone to use this software for any purpose,
-including commercial applications, and to alter it and redistribute it
-freely, subject to the following restrictions:
-
-  1. The origin of this software must not be misrepresented; you must
-     not claim that you wrote the original software. If you use this
-     software in a product, an acknowledgment in the product
-     documentation would be appreciated but is not required.
-
-  2. Altered source versions must be plainly marked as such, and must
-     not be misrepresented as being the original software.
-
-  3. This notice may not be removed or altered from any source
-     distribution.
+/*
+ * Copyright © 2010,2012  Google, Inc.
+ *
+ *  This is part of HarfBuzz, a text shaping library.
+ *
+ * Permission is hereby granted, without written agreement and without
+ * license or royalty fees, to use, copy, modify, and distribute this
+ * software and its documentation for any purpose, provided that the
+ * above copyright notice and the following two paragraphs appear in
+ * all copies of this software.
+ *
+ * IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE TO ANY PARTY FOR
+ * DIRECT, INDIRECT, SPECIAL, INCIDENTAL, OR CONSEQUENTIAL DAMAGES
+ * ARISING OUT OF THE USE OF THIS SOFTWARE AND ITS DOCUMENTATION, EVEN
+ * IF THE COPYRIGHT HOLDER HAS BEEN ADVISED OF THE POSSIBILITY OF SUCH
+ * DAMAGE.
+ *
+ * THE COPYRIGHT HOLDER SPECIFICALLY DISCLAIMS ANY WARRANTIES, INCLUDING,
+ * BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND
+ * FITNESS FOR A PARTICULAR PURPOSE.  THE SOFTWARE PROVIDED HEREUNDER IS
+ * ON AN "AS IS" BASIS, AND THE COPYRIGHT HOLDER HAS NO OBLIGATION TO
+ * PROVIDE MAINTENANCE, SUPPORT, UPDATES, ENHANCEMENTS, OR MODIFICATIONS.
+ *
+ * Google Author(s): Behdad Esfahbod
+ */
 
 ==============================================================================
 SUPPLEMENTAL: ICU-derived Unicode trie

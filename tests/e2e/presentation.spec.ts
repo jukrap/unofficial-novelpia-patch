@@ -31,6 +31,7 @@ interface RevealMidpoint {
   alpha: number;
   paperAlpha: number;
   textAlpha: number;
+  hiddenAlpha: number;
 }
 
 for (const sample of [
@@ -145,11 +146,15 @@ for (const sample of [
                 candidate.pause();
                 candidate.currentTime = 160;
               }
-              const text = owned
+              const [text, changed] = owned
                 .map((candidate) => (candidate.effect as KeyframeEffect).target)
-                .find(
-                  (target) => target instanceof HTMLElement && target.matches('[data-unp-line]')
-                )!;
+                .filter(
+                  (target): target is HTMLElement =>
+                    target instanceof HTMLElement && target.matches('[data-unp-line]')
+                );
+              if (!text || !changed) throw new Error('Expected two visible paragraphs');
+              changed.dataset.testid = 'native-fade-target';
+              changed.style.opacity = '0';
               const paper = document.querySelector('#novel_text')!;
               const midpoint: RevealMidpoint = {
                 time: Number(animation.currentTime),
@@ -159,7 +164,8 @@ for (const sample of [
                 paperAlpha: Number(
                   getComputedStyle(paper).backgroundColor.split(',').at(-1)!.replace(')', '')
                 ),
-                textAlpha: Number(getComputedStyle(text as Element).opacity),
+                textAlpha: Number(getComputedStyle(text).opacity),
+                hiddenAlpha: Number(getComputedStyle(changed).opacity),
               };
               Object.assign(window, { revealMidpoint: midpoint, revealText: text });
               requestAnimationFrame(() => owned.forEach((candidate) => candidate.play()));
@@ -272,6 +278,8 @@ for (const sample of [
         expect(midpoint!.alpha).toBeLessThan(1);
         expect(midpoint!.paperAlpha).toBeCloseTo(midpoint!.alpha * 0.65, 2);
         expect(midpoint!.textAlpha).toBeCloseTo(midpoint!.alpha, 2);
+        expect(midpoint!.hiddenAlpha).toBe(0);
+        await expect(page.getByTestId('native-fade-target')).toHaveCSS('opacity', '0');
         await writeFile(test.info().outputPath('reveal-midpoint.json'), JSON.stringify(midpoint));
         expect(
           await page.evaluate(() => {

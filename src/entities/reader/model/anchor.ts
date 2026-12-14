@@ -41,10 +41,12 @@ function texts(block: HTMLElement) {
 }
 export function rangeForAnchor(roots: ReaderRoots, anchor: ReadingAnchor): Range | null {
   const blocks = readingBlocks(roots.body);
+  const available = (el: HTMLElement) =>
+    !el.closest('[hidden]') && getComputedStyle(el).display !== 'none';
   const block =
-    blocks.find((el) => el.dataset.line === anchor.blockKey) ??
-    blocks.find((el) => Number(el.dataset.line) >= Number(anchor.blockKey)) ??
-    blocks.at(-1);
+    blocks.find((el) => el.dataset.line === anchor.blockKey && available(el)) ??
+    blocks.find((el) => Number(el.dataset.line) >= Number(anchor.blockKey) && available(el)) ??
+    blocks.reverse().find(available);
   if (!block) return null;
   const nodes = texts(block);
   const range = document.createRange();

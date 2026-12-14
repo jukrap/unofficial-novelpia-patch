@@ -88,6 +88,75 @@ async function measure() {
   });
 }
 for (const mode of ['scroll', 'page'] as const) {
+  test(`native paragraphs keep their content, display rules and input handlers in ${mode}`, async () => {
+    if (mode === 'page') await update({ readingMode: 'page' });
+    const body = page.locator(`[data-unp-reader="${mode}"]`);
+    await expect(body).toBeVisible();
+    await expect(page.locator('#unp-navigation-host')).toHaveCSS('opacity', '1');
+    await page.addStyleTag({
+      content: '.collapsed { display:none } #novel_box { user-select:none }',
+    });
+    const check = await body.evaluateHandle((root) => {
+      const line = document.createElement('span');
+      line.className = 'line';
+      line.dataset.line = '250';
+      line.innerHTML = '문단\u200b<small hidden>합성 주석</small><strong>표시 예시</strong>';
+      const nodes = [...line.childNodes],
+        text = line.textContent;
+      const received: string[] = [];
+      for (const type of ['copy', 'dragstart', 'selectstart', 'contextmenu']) {
+        root.addEventListener(type, (event) => {
+          received.push(event.type);
+          event.preventDefault();
+        });
+      }
+      line.hidden = true;
+      root.prepend(line);
+      return () => ({
+        original:
+          line.isConnected &&
+          line.textContent === text &&
+          nodes.every((node, i) => node === line.childNodes[i]),
+        events: received,
+      });
+    });
+    const item = body.locator('[data-line="250"]');
+    await expect(item).toBeAttached();
+    await update({
+      fontSize: 24,
+      readerHeightPercent: 70,
+      textAreaOpacity: 65,
+      enhanceBoldTextStyle: 'highlight',
+    });
+    await expect(body.locator('[data-line="1"]')).toHaveCSS('font-size', '24px');
+    await expect(item).toHaveCSS('display', 'none');
+    await item.evaluate((el) => {
+      el.removeAttribute('hidden');
+      el.classList.add('collapsed');
+    });
+    await expect(item).toHaveCSS('display', 'none');
+    await item.evaluate((el: HTMLElement) => {
+      el.classList.remove('collapsed');
+      el.style.display = 'none';
+    });
+    await expect(item).toHaveCSS('display', 'none');
+    await item.evaluate((el: HTMLElement) => el.style.removeProperty('display'));
+    await expect(item).toHaveCSS('display', 'block');
+    await expect(item.locator('small')).toBeHidden();
+    await expect(item).toHaveCSS('user-select', 'none');
+    const events = ['copy', 'dragstart', 'selectstart', 'contextmenu'];
+    const canceled = await item.evaluate(
+      (el, events) =>
+        events.map(
+          (type) => !el.dispatchEvent(new Event(type, { bubbles: true, cancelable: true }))
+        ),
+      events
+    );
+    expect(canceled.every(Boolean)).toBe(true);
+    expect(await check.evaluate((read) => read())).toEqual({ original: true, events });
+    await check.dispose();
+  });
+
   test(`paragraph and blank spacing are independent in ${mode}, including wraps and native cleanup`, async () => {
     if (mode === 'page') {
       await update({ readingMode: 'page' });

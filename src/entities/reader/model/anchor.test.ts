@@ -7,6 +7,24 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+it('restores on a nearby paragraph when the site has collapsed the saved one', () => {
+  document.body.innerHTML =
+    '<div><span class="line" data-line="1" hidden>가</span><span class="line" data-line="2">나</span><span class="line" data-line="3" style="display:none">다</span></div>';
+  const body = document.body.firstElementChild as HTMLElement;
+  const roots: ReaderRoots = {
+    body,
+    box: body,
+    text: body,
+    pageContainer: null,
+    mode: 'scroll',
+    episodeId: '1',
+  };
+  for (const blockKey of ['1', '3']) {
+    const range = rangeForAnchor(roots, { episodeId: '1', blockKey, textOffset: 0, edge: 'text' });
+    expect(range?.toString()).toBe('나');
+  }
+});
+
 it('does not use a media paragraphs empty next-column fragment as a reading anchor', () => {
   document.body.innerHTML =
     '<div id="view"><div id="body"><span class="line" data-line="1"><img></span><span class="line" data-line="2"><img></span></div></div>';

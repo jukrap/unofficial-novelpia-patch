@@ -431,23 +431,37 @@ test('a quick Latin subset does not reveal Korean body text before the Korean fo
 });
 
 test('a completed native load without accessible body leaves no extension preparation layer behind', async () => {
+  // Match the native theme so its redraw does not replace this test's pending paragraphs.
+  await seed({ darkMode: false });
   const page = await open('?hold-body');
   await expect(page.locator('#load_bar')).toBeVisible();
   await expect(page.locator('#load_bar > div')).toHaveCSS('color', 'rgb(230, 238, 248)');
   await page.evaluate(() => {
     document.getElementById('load_bar')!.style.display = 'none';
-    const gate = document.createElement('p');
+    const gate = document.createElement('button');
     gate.id = 'synthetic-access-gate';
+    gate.style.marginTop = '100px'; // Below the fixture's fixed site header.
     gate.textContent = '로그인이 필요한 회차입니다.';
+    gate.onclick = () => {
+      gate.dataset.clicked = 'yes';
+    };
     document.getElementById('novel_text')!.append(gate);
+    document.getElementById('novel_drawing')!.innerHTML =
+      '<span class="line" data-line="1" hidden>준비 중</span><span class="line" data-line="2" style="display:none">대기 중</span>';
   });
   await expect(page.locator('#synthetic-access-gate')).toBeVisible();
   await expect(page.locator('#unp-first-layout,#unp-reader-loading')).toHaveCount(0, {
     timeout: 4000,
   });
   await expect(page.locator('[data-unp-line],#unp-navigation-host')).toHaveCount(0);
+  await page.locator('#synthetic-access-gate').click();
+  await expect(page.locator('#synthetic-access-gate')).toHaveAttribute('data-clicked', 'yes');
   await page.locator('#test-banner button').click();
   await expect(page.locator('#test-banner')).toHaveAttribute('data-clicked', 'yes');
+  await page.locator('.line[data-line="1"]').evaluate((el) => el.removeAttribute('hidden'));
+  await expect(page.locator('[data-unp-reader="scroll"]')).toBeVisible();
+  await expect(page.locator('.line[data-line="2"]')).toHaveText('대기 중');
+  await expect(page.locator('.line[data-line="2"]')).toBeHidden();
 });
 
 test('the original surface mode preserves a loading message color inherited from native ancestors', async () => {

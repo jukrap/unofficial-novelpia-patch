@@ -213,6 +213,10 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
     )!;
     const fixture = document.createElement('span');
     fixture.id = 'snapshot-paint-fixture';
+    line.insertAdjacentHTML(
+      'afterend',
+      '<span class="line" data-line="1010" hidden>HIDDEN_SNAPSHOT_PARAGRAPH</span>'
+    );
     fixture.innerHTML = `
       <p style="height:0;width:0;overflow:hidden;opacity:0;display:inline-block">HIDDEN_SNAPSHOT_DIRECT</p>
       <span style="opacity:0"><span>HIDDEN_SNAPSHOT_ANCESTOR</span><img width="24" height="14" src="${base}/background.svg?hidden-image-opacity"></span>
@@ -229,15 +233,22 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
     .evaluate((element) => element.outerHTML);
   for (const effect of ['slide', 'fade', 'paper', 'fold']) {
     await setEffect(effect);
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator(`[data-unp-page-effect="${effect}"]`)).toBeAttached();
-    const painted = await page.locator('[data-unp-page-effect]').evaluate((element) => {
+    // Read the transient layer in the same task. A round trip to the test runner
+    // can take longer than the entire animation on a busy machine.
+    const painted = await page.evaluate((effect) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const element = document.querySelector(`[data-unp-page-effect="${effect}"]`);
+      if (!element) throw new Error(`Missing ${effect} layer during the page turn`);
       const spans = [...element.querySelectorAll<HTMLElement>('span')];
       const dimmed = spans.find((span) => span.textContent === 'VISIBLE_DIMMED_TEXT');
       const clipped = spans.find((span) => span.textContent === 'PARTIAL_CLIP_TEXT');
       const images = [...element.querySelectorAll<HTMLImageElement>('img')];
       return {
         text: element.textContent,
+        passive:
+          element.hasAttribute('inert') &&
+          getComputedStyle(element).userSelect === 'none' &&
+          getComputedStyle(element).pointerEvents === 'none',
         dimmedOpacity: dimmed && getComputedStyle(dimmed).opacity,
         clipped: clipped && getComputedStyle(clipped).clipPath,
         images: images.map((image) => ({
@@ -245,8 +256,9 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
           opacity: getComputedStyle(image).opacity,
         })),
       };
-    });
+    }, effect);
     expect(painted.text).not.toContain('HIDDEN_SNAPSHOT_');
+    expect(painted.passive).toBe(true);
     expect(painted.dimmedOpacity).toBe('0.25');
     expect(painted.clipped).toMatch(/^inset\(/);
     expect(painted.images.some((image) => image.url.includes('hidden-image'))).toBe(false);
@@ -260,6 +272,20 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
   expect(
     await page.locator('#snapshot-paint-fixture').evaluate((element) => element.outerHTML)
   ).toBe(original);
+});
+
+test('a native paragraph change retires an in-flight turn before the next paint', async () => {
+  await setEffect('slide');
+  const result = await page.evaluate(async () => {
+    const line = document.querySelector<HTMLElement>('[data-unp-line][data-line="1"]')!;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    const effect = document.querySelector('[data-unp-page-effect]');
+    const included = !!effect?.textContent?.includes('문단 1 ·');
+    line.hidden = true;
+    await new Promise(requestAnimationFrame);
+    return { included, stale: effect?.isConnected, collapsed: !line.getClientRects().length };
+  });
+  expect(result).toEqual({ included: true, stale: false, collapsed: true });
 });
 
 test('native cover pages switch immediately in both directions while middle pages retain effects', async () => {

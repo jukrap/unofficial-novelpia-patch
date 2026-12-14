@@ -7,8 +7,8 @@ export const initialReadingLines =
 /** Fade owned paper and visible fiction only. Never fade a parent containing ads,
  * native buttons, access notices or service modals. */
 export function revealReading(): MotionPlayback {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !CSS.registerProperty)
-    return { finished: Promise.resolve(), cancel() {} };
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  if (reduced.matches || !CSS.registerProperty) return { finished: Promise.resolve(), cancel() {} };
   try {
     CSS.registerProperty({
       name: '--unp-initial-alpha',
@@ -38,35 +38,35 @@ export function revealReading(): MotionPlayback {
   );
   const duration = motionDuration.reading * 1000;
   root.style.setProperty('--unp-initial-alpha', '0');
-  const animations: MotionPlayback[] = [];
+  const fades: Animation[] = [];
+  let paper: MotionPlayback | undefined;
   let stopped = false;
   const cancel = () => {
     if (stopped) return;
     stopped = true;
-    animations.forEach((animation) => animation.cancel());
+    reduced.removeEventListener('change', cancel);
+    fades.forEach((animation) => animation.cancel());
+    paper?.cancel();
     if (previous) root.style.setProperty('--unp-initial-alpha', previous, priority);
     else root.style.removeProperty('--unp-initial-alpha');
   };
+  reduced.addEventListener('change', cancel);
   try {
-    for (const element of targets)
-      animations.push(
-        animateElement(element, [{ opacity: 0 }, { opacity: getComputedStyle(element).opacity }], {
-          duration,
-          easing: 'ease-out',
-        })
-      );
-    animations.push(
-      animateElement(root, [{ '--unp-initial-alpha': 0 }, { '--unp-initial-alpha': 1 }], {
-        duration,
-        easing: 'ease-out',
-      })
+    // An implicit end keyframe follows the current site style, even during
+    // the fade. Never commit an earlier opacity back to a native paragraph.
+    const timing = { duration, easing: 'ease-out' };
+    for (const element of targets) fades.push(element.animate([{ opacity: 0, offset: 0 }], timing));
+    paper = animateElement(
+      root,
+      [{ '--unp-initial-alpha': 0 }, { '--unp-initial-alpha': 1 }],
+      timing
     );
   } catch {
     // An unsupported animation must never leave the text or paper transparent.
     cancel();
   }
   return {
-    finished: Promise.all(animations.map((animation) => animation.finished)).then(cancel),
+    finished: paper ? paper.finished.then(cancel) : Promise.resolve(),
     cancel,
   };
 }
