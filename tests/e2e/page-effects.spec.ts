@@ -233,9 +233,12 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
     .evaluate((element) => element.outerHTML);
   for (const effect of ['slide', 'fade', 'paper', 'fold']) {
     await setEffect(effect);
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator(`[data-unp-page-effect="${effect}"]`)).toBeAttached();
-    const painted = await page.locator('[data-unp-page-effect]').evaluate((element) => {
+    // Read the transient layer in the same task. A round trip to the test runner
+    // can take longer than the entire animation on a busy machine.
+    const painted = await page.evaluate((effect) => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+      const element = document.querySelector(`[data-unp-page-effect="${effect}"]`);
+      if (!element) throw new Error(`Missing ${effect} layer during the page turn`);
       const spans = [...element.querySelectorAll<HTMLElement>('span')];
       const dimmed = spans.find((span) => span.textContent === 'VISIBLE_DIMMED_TEXT');
       const clipped = spans.find((span) => span.textContent === 'PARTIAL_CLIP_TEXT');
@@ -253,7 +256,7 @@ test('page effects preserve hidden ancestor clipping and cumulative text and ima
           opacity: getComputedStyle(image).opacity,
         })),
       };
-    });
+    }, effect);
     expect(painted.text).not.toContain('HIDDEN_SNAPSHOT_');
     expect(painted.passive).toBe(true);
     expect(painted.dimmedOpacity).toBe('0.25');
